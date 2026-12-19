@@ -10,6 +10,7 @@
  */
 
 require_once __DIR__ . '/env.php';
+require_once __DIR__ . '/site.php';
 
 function turnos_cfg_int(string $clave, int $defecto): int
 {
@@ -282,7 +283,7 @@ function turnos_mensajes_error(): array
     $horasCancel = TURNOS_CANCEL_MIN_HORAS;
     return [
         'campos_vacios' => 'Completá todos los datos para reservar tu turno.',
-        'datos_invalidos' => 'Los datos del turno no son válidos. Probá elegir de nuevo sede, barbero, servicio y horario.',
+        'datos_invalidos' => 'Los datos del turno no son válidos. Probá elegir de nuevo ' . strtolower(sitio_etiqueta('local')) . ', ' . strtolower(sitio_etiqueta('profesional')) . ', ' . strtolower(sitio_etiqueta('servicio')) . ' y horario.',
         'fecha_pasada' => 'No podés reservar un horario que ya pasó.',
         'dia_cerrado' => 'La barbería permanece cerrada los ' . turnos_cerrado_texto() . '. Atendemos ' . turnos_horario_texto() . '.',
         'horario_invalido' => 'Ese horario está fuera del horario de atención (' . turnos_horario_texto() . '). Elegí uno de la lista.',

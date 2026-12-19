@@ -12,6 +12,11 @@ function sitio_defaults(): array
 {
     return [
         'NOMBRE_NEGOCIO' => 'Turnero',
+        'ETIQUETA_PROFESIONAL' => 'Barbero',
+        'ETIQUETA_PROFESIONALES' => 'Barberos',
+        'ETIQUETA_LOCAL' => 'Sede',
+        'ETIQUETA_LOCALES' => 'Sedes',
+        'ETIQUETA_SERVICIO' => 'Servicio',
         'CONTACT_EMAIL' => '',
         'CONTACT_PHONE' => '',
         'CONTACT_ADDRESS' => '',
@@ -45,6 +50,13 @@ function sitio_url(string $clave): string
 function sitio_nombre(): string
 {
     return sitio_config('NOMBRE_NEGOCIO');
+}
+
+/** Etiquetas visibles configurables (texto plano; escapar con e()). Claves: profesional, profesionales, local, locales, servicio. */
+function sitio_etiqueta(string $clave): string
+{
+    $k = 'ETIQUETA_' . strtoupper($clave);
+    return array_key_exists($k, sitio_defaults()) ? sitio_config($k) : '';
 }
 
 function sitio_email(): string
