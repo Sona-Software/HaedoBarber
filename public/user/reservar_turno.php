@@ -97,7 +97,7 @@ try {
     }
 
     if ($categoriaSel !== null) {
-        $stmtSv = $conn->prepare("SELECT sv.id, sv.nombre, sv.precio, sv.precio_tipo, sv.duracion_min, sv.modo_reserva
+        $stmtSv = $conn->prepare("SELECT sv.id, sv.nombre, sv.precio, sv.precio_tipo, sv.duracion_min, sv.modo_reserva, sv.paso_min
                                   FROM servicios sv
                                   WHERE sv.activo = 1 AND sv.categoria_id = :c AND " . $reservable . "
                                   ORDER BY sv.nombre ASC");

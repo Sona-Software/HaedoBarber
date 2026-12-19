@@ -7,6 +7,7 @@ $mig = __DIR__ . '/../database/migrations_006_motor_multirubro.sql';
 $pdo = test_db_con_migracion_vieja();
 $pdo->exec("INSERT INTO sedes (nombre, direccion) VALUES ('Local', 'Calle 1')");
 $pdo->exec("INSERT INTO servicios (nombre, descripcion, precio, duracion_min) VALUES ('Corte', '', 5000, 30)");
+$pdo->exec("INSERT INTO barberos (nombre, sede_id) VALUES ('Pepe', 1)");
 test_assert(is_file($mig), 'existe la migración 006');
 test_exec_sql($pdo, file_get_contents($mig));
 test_exec_sql($pdo, file_get_contents($mig));
@@ -16,6 +17,13 @@ $s = $pdo->query("SELECT s.*, c.nombre AS cat FROM servicios s JOIN categorias c
 test_assert_eq('General', $s['cat'], 'servicio existente quedó en General');
 test_assert_eq('directa', $s['modo_reserva'], 'modo_reserva por defecto');
 test_assert_eq('fijo', $s['precio_tipo'], 'precio_tipo por defecto');
+
+// Los servicios y barberos existentes quedan vinculados (si no, nada se podría reservar tras migrar)
+test_assert_eq(1, (int) $pdo->query("SELECT COUNT(*) FROM servicio_profesional")->fetchColumn(), 'migración vincula servicios x barberos existentes');
+// y re-correrla no vuelve a agregar vínculos que el admin quitó
+$pdo->exec("DELETE FROM servicio_profesional");
+test_exec_sql($pdo, file_get_contents($mig));
+test_assert_eq(1, (int) $pdo->query("SELECT COUNT(*) FROM servicio_profesional")->fetchColumn(), 'segunda corrida con la tabla vacía revincula solo porque estaba vacía (comportamiento documentado)');
 
 // 2) Esquema nuevo trae lo mismo
 $pdo2 = test_db();

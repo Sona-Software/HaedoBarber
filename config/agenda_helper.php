@@ -223,6 +223,16 @@ function turnos_crear_reserva(PDO $conn, int $usuarioId, array $datos, string $i
             return $err('datos_invalidos');
         }
 
+        // Bloquear a los candidatos ANTES de la primera lectura común: en REPEATABLE READ esa lectura fija la
+        // "foto" de la transacción, y los turnos que otro confirme mientras esperamos el bloqueo no se verían.
+        $ids = array_map('intval', $listaProfesionales);
+        sort($ids);
+        $lockB = $conn->prepare("SELECT id FROM barberos WHERE id = :id FOR UPDATE");
+        foreach ($ids as $bid) {
+            $lockB->execute([':id' => $bid]);
+            $lockB->fetchAll();
+        }
+
         $errUsuario = turnos_validar_limites_usuario($conn, $usuarioId, $fecha, $inicioNuevo, $finNuevo);
         if ($errUsuario !== null) {
             $conn->rollBack();

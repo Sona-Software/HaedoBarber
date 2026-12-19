@@ -212,7 +212,7 @@ function turnos_validar_dia(string $fecha, int $ahora, ?array $bloques = null): 
  */
 function turnos_validar_horario(string $fecha, string $hora, int $duracionMin, int $ahora, ?array $bloques = null, ?int $pasoMin = null): ?string
 {
-    if (!turnos_fecha_valida($fecha) || !turnos_hora_valida($hora) || $duracionMin <= 0 || $duracionMin > 480) {
+    if (!turnos_fecha_valida($fecha) || !turnos_hora_valida($hora) || $duracionMin <= 0 || $duracionMin > 600) {
         return 'datos_invalidos';
     }
 

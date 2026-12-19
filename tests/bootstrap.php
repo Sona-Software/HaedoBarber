@@ -57,3 +57,11 @@ function test_db_con_migracion_vieja(): PDO
 {
     return test_cargar_esquema(__DIR__ . '/fixtures/schema_pre006.sql');
 }
+
+/** Conexión nueva a turnero_test SIN recrear la base (para pruebas con varias conexiones). */
+function test_conectar(): PDO
+{
+    $pdo = new PDO('mysql:host=localhost;dbname=turnero_test;charset=utf8mb4', 'root', '', [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC]);
+    $pdo->exec("SET time_zone = '-03:00'");
+    return $pdo;
+}

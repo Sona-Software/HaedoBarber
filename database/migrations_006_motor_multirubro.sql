@@ -51,6 +51,12 @@ CREATE TABLE IF NOT EXISTS servicio_profesional (
     CONSTRAINT fk_sp_barbero FOREIGN KEY (barbero_id) REFERENCES barberos(id) ON DELETE CASCADE
 );
 
+-- Primera vez (tabla vacía): todos los servicios existentes quedan asignados a todos los profesionales,
+-- para que lo ya cargado siga siendo reservable. Después se ajusta desde Admin > Barberos > Servicios y horarios.
+INSERT INTO servicio_profesional (servicio_id, barbero_id)
+SELECT s.id, b.id FROM servicios s CROSS JOIN barberos b
+WHERE NOT EXISTS (SELECT 1 FROM servicio_profesional);
+
 -- 5) Horarios por profesional (dia_semana ISO 1 = lunes ... 7 = domingo)
 CREATE TABLE IF NOT EXISTS horarios_profesional (
     id INT AUTO_INCREMENT PRIMARY KEY,

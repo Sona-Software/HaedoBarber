@@ -37,6 +37,10 @@ test_assert_eq('dia_cerrado', turnos_validar_dia('2027-01-05', $ahora, []), 'blo
 test_assert_eq(null, turnos_validar_dia('2027-01-10', $ahora, [['10:00', '14:00']]), 'con bloques propios no aplica el cierre global del domingo');
 test_assert_eq('horario_invalido', turnos_validar_horario('2027-01-05', '13:00', 120, $ahora, $b), 'termina después del bloque');
 
+// duración máxima unificada con el admin (600 min)
+test_assert_eq(null, turnos_validar_horario('2027-01-04', '10:30', 540, $ahora), 'servicio de 540 min cabe en el día y es reservable');
+test_assert_eq('datos_invalidos', turnos_validar_horario('2027-01-04', '10:30', 601, $ahora), '601 min se rechaza');
+
 // (g) compatibilidad: sin parámetros nuevos, igual que antes
 $s = turnos_slots_disponibles('2027-01-04', 60, [], $ahora);
 test_assert_eq('10:30', $s[0] ?? null, 'primer slot global');
