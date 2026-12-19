@@ -271,3 +271,215 @@ function turnos_crear_reserva(PDO $conn, int $usuarioId, array $datos, string $i
         return $err('db_error');
     }
 }
+
+/* =============================== Categorías =============================== */
+
+/** Categorías ordenadas (por orden y nombre). */
+function categorias_listar(PDO $conn, bool $soloActivas = true): array
+{
+    $sql = "SELECT id, nombre, orden, activo FROM categorias" . ($soloActivas ? " WHERE activo = 1" : "") . " ORDER BY orden ASC, nombre ASC";
+    return $conn->query($sql)->fetchAll(PDO::FETCH_ASSOC);
+}
+
+/** Una categoría solo se puede desactivar si no tiene servicios activos. */
+function categorias_puede_desactivar(PDO $conn, int $id): bool
+{
+    $s = $conn->prepare("SELECT COUNT(*) FROM servicios WHERE categoria_id = :id AND activo = 1");
+    $s->execute([':id' => $id]);
+    return (int) $s->fetchColumn() === 0;
+}
+
+/* ===================== Profesionales: servicios, horarios, francos ===================== */
+
+/** Reemplaza los servicios que hace un profesional (ignora ids de servicios inexistentes). */
+function agenda_guardar_servicios(PDO $conn, int $barberoId, array $servicioIds): void
+{
+    $ids = array_values(array_unique(array_filter(array_map('intval', $servicioIds), fn($i) => $i > 0)));
+    $conn->beginTransaction();
+    try {
+        $conn->prepare("DELETE FROM servicio_profesional WHERE barbero_id = :b")->execute([':b' => $barberoId]);
+        $ins = $conn->prepare("INSERT INTO servicio_profesional (servicio_id, barbero_id)
+                               SELECT id, :b FROM servicios WHERE id = :s");
+        foreach ($ids as $sid) {
+            $ins->execute([':b' => $barberoId, ':s' => $sid]);
+        }
+        $conn->commit();
+    } catch (Throwable $e) {
+        if ($conn->inTransaction()) {
+            $conn->rollBack();
+        }
+        throw $e;
+    }
+}
+
+/** IDs de servicios que hace un profesional. */
+function agenda_servicios_de(PDO $conn, int $barberoId): array
+{
+    $s = $conn->prepare("SELECT servicio_id FROM servicio_profesional WHERE barbero_id = :b");
+    $s->execute([':b' => $barberoId]);
+    return array_map('intval', $s->fetchAll(PDO::FETCH_COLUMN));
+}
+
+/**
+ * Reemplaza las franjas semanales del profesional. $franjas = [['dia'=>1..7,'inicio'=>'HH:MM','fin'=>'HH:MM'], ...].
+ * Lista vacía = vuelve al horario del local. Lanza InvalidArgumentException si hay una franja inválida o solapada.
+ */
+function agenda_guardar_horarios(PDO $conn, int $barberoId, array $franjas): void
+{
+    $porDia = [];
+    foreach ($franjas as $f) {
+        $dia = (int) ($f['dia'] ?? 0);
+        $ini = (string) ($f['inicio'] ?? '');
+        $fin = (string) ($f['fin'] ?? '');
+        if ($dia < 1 || $dia > 7 || !turnos_hora_valida($ini) || !turnos_hora_valida($fin) || $ini >= $fin) {
+            throw new InvalidArgumentException('Franja horaria inválida');
+        }
+        foreach ($porDia[$dia] ?? [] as [$i2, $f2]) {
+            if ($ini < $f2 && $fin > $i2) {
+                throw new InvalidArgumentException('Franjas superpuestas');
+            }
+        }
+        $porDia[$dia][] = [$ini, $fin];
+    }
+    $conn->beginTransaction();
+    try {
+        $conn->prepare("DELETE FROM horarios_profesional WHERE barbero_id = :b")->execute([':b' => $barberoId]);
+        $ins = $conn->prepare("INSERT INTO horarios_profesional (barbero_id, dia_semana, inicio, fin) VALUES (:b, :d, :i, :f)");
+        foreach ($porDia as $dia => $lista) {
+            foreach ($lista as [$ini, $fin]) {
+                $ins->execute([':b' => $barberoId, ':d' => $dia, ':i' => $ini, ':f' => $fin]);
+            }
+        }
+        $conn->commit();
+    } catch (Throwable $e) {
+        if ($conn->inTransaction()) {
+            $conn->rollBack();
+        }
+        throw $e;
+    }
+}
+
+/** Franjas guardadas del profesional: [['dia','inicio','fin'], ...] ordenadas. */
+function agenda_horarios_de(PDO $conn, int $barberoId): array
+{
+    $s = $conn->prepare("SELECT dia_semana, inicio, fin FROM horarios_profesional WHERE barbero_id = :b ORDER BY dia_semana, inicio");
+    $s->execute([':b' => $barberoId]);
+    $r = [];
+    foreach ($s->fetchAll(PDO::FETCH_ASSOC) as $f) {
+        $r[] = ['dia' => (int) $f['dia_semana'], 'inicio' => substr((string) $f['inicio'], 0, 5), 'fin' => substr((string) $f['fin'], 0, 5)];
+    }
+    return $r;
+}
+
+/**
+ * Agrega un franco (fechas inclusivas). Devuelve la cantidad de turnos activos que caen en esas fechas:
+ * NO los cancela, es solo un aviso para que una persona los resuelva.
+ */
+function agenda_agregar_bloqueo(PDO $conn, int $barberoId, string $desde, string $hasta, ?string $motivo): int
+{
+    if (!turnos_fecha_valida($desde) || !turnos_fecha_valida($hasta) || $desde > $hasta) {
+        throw new InvalidArgumentException('Fechas inválidas');
+    }
+    $motivo = $motivo === null ? null : mb_substr(trim($motivo), 0, 120, 'UTF-8');
+    $conn->prepare("INSERT INTO bloqueos_profesional (barbero_id, fecha_desde, fecha_hasta, motivo) VALUES (:b, :d, :h, :m)")
+         ->execute([':b' => $barberoId, ':d' => $desde, ':h' => $hasta, ':m' => $motivo === '' ? null : $motivo]);
+    $c = $conn->prepare("SELECT COUNT(*) FROM turnos WHERE barbero_id = :b AND fecha BETWEEN :d AND :h AND estado IN ('pendiente','confirmado')");
+    $c->execute([':b' => $barberoId, ':d' => $desde, ':h' => $hasta]);
+    return (int) $c->fetchColumn();
+}
+
+function agenda_eliminar_bloqueo(PDO $conn, int $id): void
+{
+    $conn->prepare("DELETE FROM bloqueos_profesional WHERE id = :id")->execute([':id' => $id]);
+}
+
+function agenda_bloqueos_de(PDO $conn, int $barberoId): array
+{
+    $s = $conn->prepare("SELECT id, fecha_desde, fecha_hasta, motivo FROM bloqueos_profesional WHERE barbero_id = :b ORDER BY fecha_desde DESC");
+    $s->execute([':b' => $barberoId]);
+    return $s->fetchAll(PDO::FETCH_ASSOC);
+}
+
+/* =============================== Solicitudes =============================== */
+
+define('SOLICITUD_MAX_IP_HORA', 5);
+
+/** Normaliza un teléfono: solo dígitos y un + inicial opcional. */
+function solicitud_telefono_normalizado(string $t): string
+{
+    $t = trim($t);
+    $mas = str_starts_with($t, '+') ? '+' : '';
+    return $mas . preg_replace('/\D+/', '', $t);
+}
+
+/**
+ * Crea una solicitud para un servicio en modo "solicitud".
+ * $datos: servicio_id, nombre, telefono, mensaje, preferencia.
+ */
+function solicitud_crear(PDO $conn, array $datos, string $ip, int $ahora): array
+{
+    $err = fn(string $c) => ['ok' => false, 'error' => $c];
+
+    $nombre = trim((string) ($datos['nombre'] ?? ''));
+    $telRaw = trim((string) ($datos['telefono'] ?? ''));
+    $mensaje = trim((string) ($datos['mensaje'] ?? ''));
+    $pref = trim((string) ($datos['preferencia'] ?? ''));
+    $servicioId = turnos_id((string) ($datos['servicio_id'] ?? ''));
+
+    if ($nombre === '' || $telRaw === '' || $servicioId === null) {
+        return $err('campos_vacios');
+    }
+    $lenNombre = mb_strlen($nombre, 'UTF-8');
+    if ($lenNombre < 2 || $lenNombre > 80) {
+        return $err('datos_invalidos');
+    }
+    if (preg_match('/^[\d\s+\-()]+$/', $telRaw) !== 1) {
+        return $err('telefono_invalido');
+    }
+    $tel = solicitud_telefono_normalizado($telRaw);
+    $digitos = strlen(ltrim($tel, '+'));
+    if ($digitos < 8 || $digitos > 20) {
+        return $err('telefono_invalido');
+    }
+    if (mb_strlen($mensaje, 'UTF-8') > 1000) {
+        return $err('mensaje_largo');
+    }
+    if (mb_strlen($pref, 'UTF-8') > 120) {
+        return $err('datos_invalidos');
+    }
+    $mensaje = preg_replace('/[^\P{C}\n]/u', '', $mensaje) ?? '';
+    $nombre = preg_replace('/\p{C}+/u', '', $nombre) ?? '';
+    $pref = preg_replace('/\p{C}+/u', '', $pref) ?? '';
+
+    $servicio = agenda_servicio($conn, $servicioId);
+    if ($servicio === null || $servicio['modo_reserva'] !== 'solicitud') {
+        return $err('datos_invalidos');
+    }
+
+    $c = $conn->prepare("SELECT COUNT(*) FROM solicitudes WHERE ip = :ip AND creado_en >= :desde");
+    $c->execute([':ip' => $ip, ':desde' => date('Y-m-d H:i:s', $ahora - 3600)]);
+    if ((int) $c->fetchColumn() >= SOLICITUD_MAX_IP_HORA) {
+        return $err('demasiados_intentos');
+    }
+
+    $conn->prepare("INSERT INTO solicitudes (servicio_id, nombre, telefono, mensaje, preferencia, ip, creado_en)
+                    VALUES (:s, :n, :t, :m, :p, :ip, :ahora)")
+         ->execute([':s' => $servicioId, ':n' => $nombre, ':t' => $tel, ':m' => $mensaje === '' ? null : $mensaje,
+                    ':p' => $pref === '' ? null : $pref, ':ip' => $ip, ':ahora' => date('Y-m-d H:i:s', $ahora)]);
+    return ['ok' => true, 'id' => (int) $conn->lastInsertId()];
+}
+
+function solicitud_cambiar_estado(PDO $conn, int $id, string $estado): bool
+{
+    if (!in_array($estado, ['nueva', 'contactada', 'agendada', 'descartada'], true)) {
+        return false;
+    }
+    $s = $conn->prepare("UPDATE solicitudes SET estado = :e WHERE id = :id");
+    $s->execute([':e' => $estado, ':id' => $id]);
+    return $s->rowCount() > 0 || (int) $conn->query("SELECT COUNT(*) FROM solicitudes WHERE id = " . (int) $id)->fetchColumn() > 0;
+}
+
+function solicitud_conteo_nuevas(PDO $conn): int
+{
+    return (int) $conn->query("SELECT COUNT(*) FROM solicitudes WHERE estado = 'nueva'")->fetchColumn();
+}
