@@ -21,379 +21,226 @@ try {
     $stmtSedes->execute();
 
     $sedes = $stmtSedes->fetchAll(PDO::FETCH_ASSOC);
+
+    $stmtEquipo = $conn->prepare("SELECT b.id, b.nombre, b.especialidad, b.foto
+                                  FROM barberos b
+                                  INNER JOIN sedes s ON s.id = b.sede_id AND s.activo = 1
+                                  WHERE b.activo = 1
+                                  ORDER BY b.nombre ASC
+                                  LIMIT 8");
+    $stmtEquipo->execute();
+    $equipo = $stmtEquipo->fetchAll(PDO::FETCH_ASSOC);
 } catch (PDOException $e) {
     $servicios = [];
     $sedes = [];
+    $equipo = [];
 }
-?>
 
+function rutaPublicaFoto(string $foto): string {
+    if (str_starts_with($foto, 'img/')) return 'assets/' . substr($foto, 4);
+    if (str_starts_with($foto, 'assets/')) return $foto;
+    return '../' . ltrim($foto, '/');
+}
+
+$logueado = isset($_SESSION["usuario_id"]);
+$esAdmin = $logueado && ($_SESSION["usuario_rol"] ?? "") === "admin";
+$urlReservar = $logueado ? 'user/reservar_turno.php' : 'login.php';
+$direccion = sitio_direccion();
+$horario = sitio_horario();
+$whatsapp = sitio_whatsapp_url();
+$mapa = sitio_mapa_url();
+?>
 <!DOCTYPE html>
 <html lang="es">
 <head>
   <meta charset="UTF-8">
   <meta name="format-detection" content="telephone=no">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title><?= e(sitio_nombre()) ?></title>
+  <title><?= e(sitio_nombre()) ?> | Reservá tu turno online</title>
 
   <link rel="icon" type="image/png" href="assets/img/favicon.png?v=2">
   <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png?v=2">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Montserrat:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Montserrat:wght@300;400;500;600;700&family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
   <link rel="stylesheet" href="assets/css/style.css">
+  <link rel="stylesheet" href="assets/css/portada.css?v=2">
 </head>
-<body>
+<body class="tn">
 
-  <!-- ======================== NAVBAR ======================== -->
-  <nav class="navbar navbar-expand-lg navbar-dark fixed-top" id="mainNav">
-    <div class="container">
-      <a class="navbar-brand" href="index.php">
-        <img src="assets/img/logo-turnero.svg?v=1" alt="<?= e(sitio_nombre()) ?>" class="brand-logo" width="800" height="298">
+  <!-- ======================== CABECERA ======================== -->
+  <header class="tn-header">
+    <div class="tn-wrap tn-nav">
+      <a class="tn-brand" href="index.php" aria-label="<?= e(sitio_nombre()) ?>, inicio">
+        <img src="assets/img/logo-turnero.svg?v=1" alt="<?= e(sitio_nombre()) ?>" width="800" height="298">
       </a>
-
-      <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navbarMenu">
-        <span class="navbar-toggler-icon"></span>
-      </button>
-
-      <div class="collapse navbar-collapse" id="navbarMenu">
-        <ul class="navbar-nav ms-auto align-items-lg-center gap-lg-1">
-          <li class="nav-item"><a class="nav-link" href="#inicio">Inicio</a></li>
-          <li class="nav-item"><a class="nav-link" href="#servicios">Servicios</a></li>
-
-          <li class="nav-item dropdown">
-            <a class="nav-link dropdown-toggle" href="#" role="button"
-               data-bs-toggle="dropdown" data-bs-auto-close="true" aria-expanded="false">
-              Sedes
-            </a>
-
-            <ul class="dropdown-menu">
-
-              <?php if (empty($sedes)): ?>
-
-                <li>
-                  <span class="dropdown-item" style="color:var(--muted)!important">
-                    <i class="bi bi-geo-alt-fill"></i>
-                    Próximamente
-                  </span>
-                </li>
-
-              <?php else: ?>
-
-                <?php foreach ($sedes as $sede): ?>
-                  <li>
-                    <a class="dropdown-item" href="sede.php?id=<?php echo $sede["id"]; ?>">
-                      <i class="bi bi-geo-alt-fill"></i>
-                      <?php echo htmlspecialchars($sede["nombre"]); ?>
-                    </a>
-                  </li>
-                <?php endforeach; ?>
-
-              <?php endif; ?>
-
-            </ul>
-          </li>
-
-          <li class="nav-item"><a class="nav-link" href="contacto.php">Contacto</a></li>
-
-          <?php if (isset($_SESSION["usuario_id"])): ?>
-
-        <li class="nav-item dropdown ms-lg-2">
-          <a class="btn btn-outline-gold btn-sm dropdown-toggle"
-            href="#"
-            role="button"
-            data-bs-toggle="dropdown"
-            aria-expanded="false">
-            <i class="bi bi-person-circle me-1"></i>
-            <?php echo htmlspecialchars($_SESSION["usuario_nombre"]); ?>
-          </a>
-
-          <ul class="dropdown-menu dropdown-menu-end">
-            <li>
-              <a class="dropdown-item"
-                href="<?php echo $_SESSION["usuario_rol"] === "admin" ? 'admin/panel_admin.php' : 'user/panel_usuario.php'; ?>">
-                <i class="bi <?php echo $_SESSION["usuario_rol"] === "admin" ? 'bi-speedometer2' : 'bi-person'; ?>"></i>
-                <?php echo $_SESSION["usuario_rol"] === "admin" ? 'Panel admin' : 'Mi cuenta'; ?>
-              </a>
-            </li>
-
-            <li>
-              <a class="dropdown-item" href="user/reservar_turno.php">
-                <i class="bi bi-calendar-plus"></i>
-                Reservar turno
-              </a>
-            </li>
-
-            <li><hr class="dropdown-divider"></li>
-
-            <li>
-              <form action="../controllers/AuthController.php" method="POST"><?= csrf_field() ?>
-                <input type="hidden" name="action" value="logout">
-                <button type="submit" class="dropdown-item">
-                  <i class="bi bi-box-arrow-left"></i>
-                  Cerrar sesión
-                </button>
-              </form>
-            </li>
-          </ul>
-        </li>
-
-      <?php else: ?>
-
-  <li class="nav-item ms-lg-2">
-    <a class="btn btn-outline-gold btn-sm" href="login.php">Ingresar</a>
-  </li>
-
-<?php endif; ?>
-        </ul>
-      </div>
+      <nav class="tn-menu" aria-label="Principal">
+        <a href="#servicios">Servicios</a>
+        <?php if (!empty($equipo)): ?><a href="#equipo">Equipo</a><?php endif; ?>
+        <a href="#ubicacion">Dónde estamos</a>
+        <a href="contacto.php">Contacto</a>
+        <?php if ($logueado): ?>
+          <a href="<?= $esAdmin ? 'admin/panel_admin.php' : 'user/panel_usuario.php' ?>"><?= $esAdmin ? 'Panel admin' : 'Mi cuenta' ?></a>
+          <form action="../controllers/AuthController.php" method="POST"><?= csrf_field() ?>
+            <input type="hidden" name="action" value="logout">
+            <button type="submit" class="tn-linkbtn">Cerrar sesión</button>
+          </form>
+        <?php else: ?>
+          <a href="login.php">Ingresar</a>
+        <?php endif; ?>
+        <a class="tn-btn" href="<?= $urlReservar ?>">Reservar turno</a>
+      </nav>
     </div>
-  </nav>
+  </header>
 
-  <!-- ======================== HERO ======================== -->
-  <section class="hero-section" id="inicio">
-    <div class="hero-slash"></div>
+  <main>
 
-    <div class="container h-100 position-relative">
-      <div class="row h-100 align-items-center">
-
-        <div class="col-lg-7">
-          <p class="hero-eyebrow">Buenos Aires</p>
-
-          <h1 class="hero-title">
-            EL ARTE<br>
-            <span class="title-gold">DE ATENDERTE.</span>
-          </h1>
-
-          <p class="hero-subtitle">
-            Un espacio donde las risas, la buena música y los cortes impecables se encuentran.
-          </p>
-
-          <div class="d-flex gap-3 flex-wrap mt-4">
-            <a href="<?php echo isset($_SESSION["usuario_id"]) ? 'user/reservar_turno.php' : 'login.php'; ?>"
-            class="btn btn-gold btn-lg">
-            Reservar turno
-            </a>
-            <a href="#servicios" class="btn btn-outline-gold btn-lg">Ver servicios</a>
-          </div>
+  <!-- ======================== PORTADA ======================== -->
+  <section class="tn-hero" id="inicio">
+    <div class="tn-wrap tn-hero-grid">
+      <div>
+        <p class="tn-eyebrow">Reservá online</p>
+        <h1>Tu turno, <em>sin vueltas.</em></h1>
+        <p class="tn-lead">Elegí el servicio, la persona y el horario. Te confirmamos al instante, sin escribir mil mensajes.</p>
+        <div class="tn-cta">
+          <a class="tn-btn" href="<?= $urlReservar ?>">Reservar turno</a>
+          <a class="tn-btn ghost" href="#servicios">Ver servicios y precios</a>
         </div>
-
-        <div class="col-12 col-lg-5 d-flex justify-content-center justify-content-lg-end hero-media-col">
-          <div class="hero-img-frame">
-            <div class="hero-img-inner">
-              <img src="assets/img/hero-principal.webp"
-                   alt="Interior de <?= e(sitio_nombre()) ?>: sillón de barbero frente a los espejos"
-                   class="hero-photo" width="1179" height="1475" fetchpriority="high" decoding="async">
-            </div>
-
-            <div class="hero-img-badge">
-              <i class="bi bi-scissors"></i>
-              <span>Premium<br>Barbershop</span>
-            </div>
-          </div>
+        <?php if ($horario !== '' || $direccion !== ''): ?>
+        <div class="tn-meta">
+          <?php if ($horario !== ''): ?><span><i class="bi bi-clock-fill" aria-hidden="true"></i> <?= e($horario) ?></span><?php endif; ?>
+          <?php if ($direccion !== ''): ?><span><i class="bi bi-geo-alt-fill" aria-hidden="true"></i> <?= e($direccion) ?></span><?php endif; ?>
         </div>
-
+        <?php endif; ?>
       </div>
-    </div>
-  </section>
-
-  <!-- ======================== FRANJA ANUNCIO ======================== -->
-  <div class="announcement-bar">
-    <div class="announcement-track">
-      <div class="announcement-content">
-        <span>CORTE · BARBA · AFEITADO · CEJAS · KERATINA · TINTURA · </span>
-        <span>CORTE · BARBA · AFEITADO · CEJAS · KERATINA · TINTURA · </span>
-        <span>CORTE · BARBA · AFEITADO · CEJAS · KERATINA · TINTURA · </span>
-        <span>CORTE · BARBA · AFEITADO · CEJAS · KERATINA · TINTURA · </span>
-      </div>
-
-      <div class="announcement-content">
-        <span>CORTE · BARBA · AFEITADO · CEJAS · KERATINA · TINTURA · </span>
-        <span>CORTE · BARBA · AFEITADO · CEJAS · KERATINA · TINTURA · </span>
-        <span>CORTE · BARBA · AFEITADO · CEJAS · KERATINA · TINTURA · </span>
-        <span>CORTE · BARBA · AFEITADO · CEJAS · KERATINA · TINTURA · </span>
-      </div>
-    </div>
-  </div>
-
-  <!-- ======================== SOBRE NOSOTROS ======================== -->
-  <section class="about-section py-section" id="nosotros">
-    <div class="container">
-      <div class="row align-items-center g-5">
-
-        <div class="col-lg-5">
-          <div class="about-img-grid">
-            <img src="assets/img/quienes-personal.webp"
-                 alt="Barberos atendiendo clientes dentro de <?= e(sitio_nombre()) ?>"
-                 class="about-img-main" width="1179" height="1342" loading="lazy" decoding="async">
-
-            <img src="assets/img/quienes-equipo.webp"
-                 alt="Máquinas, cepillos y tijeras sobre el puesto de trabajo"
-                 class="about-img-side" width="1179" height="1472" loading="lazy" decoding="async">
-
-            <div class="about-img-tag">
-              <i class="bi bi-award-fill"></i>
-              <span>Calidad garantizada</span>
-            </div>
-          </div>
-        </div>
-
-        <div class="col-lg-6 offset-lg-1">
-          <p class="section-eyebrow">Quiénes somos</p>
-
-          <h2 class="section-title">
-            Más que una barbería.<br>
-            <span class="text-gold">Un ritual.</span>
-          </h2>
-
-          <p class="section-body">
-            En <strong><?= e(sitio_nombre()) ?></strong> entendemos que un buen corte no es solo estética:
-            es confianza, es carácter. Desde el 2020 trabajamos con dedicación artesanal,
-            combinando técnica clásica con tendencias actuales.
-          </p>
-
-          <p class="section-body">
-            Cada silla en nuestro local es un espacio de respeto por el oficio.
-            Venís, te sentás, y salís siendo vos — pero mejor.
-          </p>
-
-          <div class="about-features mt-4">
-            <div class="about-feature-item">
-              <i class="bi bi-check2-circle text-gold fs-5"></i>
-              <span>Productos de primera línea</span>
-            </div>
-
-            <div class="about-feature-item">
-              <i class="bi bi-check2-circle text-gold fs-5"></i>
-              <span>Turnos con horario garantizado</span>
-            </div>
-
-            <div class="about-feature-item">
-              <i class="bi bi-check2-circle text-gold fs-5"></i>
-              <span>Ambiente cómodo y auténtico</span>
-            </div>
-          </div>
-
-          <a href="#servicios" class="btn btn-gold mt-4">Ver nuestros servicios</a>
-        </div>
-
+      <div class="tn-hero-photo">
+        <img src="assets/img/hero-principal.webp"
+             alt="Foto principal de <?= e(sitio_nombre()) ?>"
+             width="1179" height="1475" fetchpriority="high" decoding="async">
       </div>
     </div>
   </section>
 
   <!-- ======================== SERVICIOS ======================== -->
-  <section class="services-section py-section" id="servicios">
-    <div class="container">
-      <div class="text-center mb-5">
-        <p class="section-eyebrow">Lo que hacemos</p>
-        <h2 class="section-title">Servicios</h2>
+  <section class="tn-section" id="servicios">
+    <div class="tn-wrap">
+      <div class="tn-head">
+        <p class="tn-eyebrow">Servicios y precios</p>
+        <h2>Sabé cuánto cuesta y cuánto dura</h2>
       </div>
 
-      <div class="row g-4 justify-content-center">
-
+      <div class="tn-lista">
         <?php if (empty($servicios)): ?>
-
-          <div class="col-lg-8">
-            <div class="empty-state">
-              <i class="bi bi-scissors"></i>
-              <p>Próximamente vamos a publicar nuestros servicios disponibles.</p>
-              <a href="contacto.php" class="btn btn-outline-gold btn-sm">Consultanos</a>
-            </div>
+          <div class="tn-vacio">
+            <p>Próximamente vamos a publicar nuestros servicios.</p>
+            <a href="contacto.php" class="tn-btn line sm">Consultanos</a>
           </div>
-
         <?php else: ?>
-
           <?php foreach ($servicios as $servicio): ?>
-
-            <div class="col-md-6 col-lg-4">
-              <div class="service-card h-100">
-
-                <div class="service-icon">
-                  <i class="bi bi-scissors"></i>
-                </div>
-
-                <h3 class="service-title">
-                  <?php echo htmlspecialchars($servicio["nombre"]); ?>
-                </h3>
-
-                <p class="service-desc">
-                  <?php echo htmlspecialchars($servicio["descripcion"] ?? ""); ?>
-                </p>
-
-                <div class="service-footer">
-                  <span class="service-price">
-                    <?php if ((float)$servicio["precio"] == 0): ?>
-                      GRATIS
-                    <?php else: ?>
-                      $<?php echo number_format($servicio["precio"], 0, ",", "."); ?>
-                    <?php endif; ?>
-                  </span>
-
-                  <a href="<?php echo isset($_SESSION["usuario_id"]) ? 'user/reservar_turno.php' : 'login.php'; ?>"
-                    class="btn-service-link">
-                    Reservar <i class="bi bi-arrow-right"></i>
-                  </a>
-                </div>
-
+            <div class="tn-srv">
+              <div class="tn-srv-info">
+                <h3><?= e($servicio["nombre"]) ?></h3>
+                <?php if (!empty($servicio["descripcion"])): ?><small><?= e($servicio["descripcion"]) ?></small><?php endif; ?>
               </div>
+              <div class="tn-precio">
+                <?php if ((float) $servicio["precio"] == 0): ?>Consultar<?php else: ?>$ <?= number_format((float) $servicio["precio"], 0, ",", ".") ?><?php endif; ?>
+                <small><?= (int) $servicio["duracion_min"] ?> min</small>
+              </div>
+              <a class="tn-btn line sm" href="<?= $urlReservar ?>">Reservar</a>
             </div>
-
           <?php endforeach; ?>
-
         <?php endif; ?>
-
       </div>
     </div>
   </section>
 
-  <!-- ======================== CTA SEDES ======================== -->
-  <section class="cta-section">
-    <div class="cta-bg"></div>
+  <!-- ======================== CÓMO RESERVAR ======================== -->
+  <section class="tn-section tn-oscura" id="reservar">
+    <div class="tn-wrap">
+      <div class="tn-head">
+        <p class="tn-eyebrow">Cómo reservar</p>
+        <h2>Tres pasos, menos de un minuto</h2>
+      </div>
+      <div class="tn-pasos">
+        <div class="tn-paso"><h3>Elegí el servicio</h3><p>Con precio y duración a la vista.</p></div>
+        <div class="tn-paso"><h3>Elegí con quién</h3><p>Elegí a la persona que te atiende y el local.</p></div>
+        <div class="tn-paso"><h3>Elegí día y hora</h3><p>Solo ves los horarios que realmente están libres.</p></div>
+      </div>
+      <p style="margin:28px 0 0"><a class="tn-btn" href="<?= $urlReservar ?>">Empezar mi reserva</a></p>
+    </div>
+  </section>
 
-    <div class="container position-relative">
-      <div class="row justify-content-center text-center">
-        <div class="col-lg-7">
-          <p class="section-eyebrow">
-            <?php echo count($sedes) === 1 ? "Una ubicación" : "Nuestras ubicaciones"; ?>
-          </p>
-
-          <h2 class="cta-title">
-            Encontranos cerca<br>
-            <span class="text-gold">de vos.</span>
-          </h2>
-
-          <p class="cta-body">
-            Elegí la sede que te quede más cómoda y reservá tu turno online.
-          </p>
-
-          <div class="d-flex justify-content-center gap-3 flex-wrap mt-4">
-
-            <?php if (empty($sedes)): ?>
-
-              <a href="contacto.php" class="btn btn-gold btn-lg">
-                Consultar ubicación
-              </a>
-
-            <?php else: ?>
-
-              <?php foreach ($sedes as $index => $sede): ?>
-
-                <a href="sede.php?id=<?php echo $sede["id"]; ?>"
-                   class="btn <?php echo $index === 0 ? 'btn-gold' : 'btn-outline-gold'; ?> btn-lg">
-                  <?php echo htmlspecialchars($sede["nombre"]); ?>
-                </a>
-
-              <?php endforeach; ?>
-
-            <?php endif; ?>
-
+  <!-- ======================== EQUIPO ======================== -->
+  <?php if (!empty($equipo)): ?>
+  <section class="tn-section" id="equipo">
+    <div class="tn-wrap">
+      <div class="tn-head">
+        <p class="tn-eyebrow">El equipo</p>
+        <h2>Quién te atiende</h2>
+      </div>
+      <div class="tn-equipo">
+        <?php foreach ($equipo as $pro): ?>
+          <div class="tn-pro">
+            <div class="tn-pro-foto">
+              <?php if (!empty($pro["foto"])): ?>
+                <img src="<?= e(rutaPublicaFoto($pro["foto"])) ?>" alt="<?= e($pro["nombre"]) ?>" loading="lazy" decoding="async">
+              <?php else: ?>
+                <i class="bi bi-person" aria-hidden="true"></i>
+              <?php endif; ?>
+            </div>
+            <h3><?= e($pro["nombre"]) ?></h3>
+            <?php if (!empty($pro["especialidad"])): ?><small><?= e($pro["especialidad"]) ?></small><?php endif; ?>
           </div>
-        </div>
+        <?php endforeach; ?>
       </div>
     </div>
   </section>
+  <?php endif; ?>
+
+  <!-- ======================== UBICACIÓN ======================== -->
+  <section class="tn-section tn-cream" id="ubicacion">
+    <div class="tn-wrap tn-ubi">
+      <div>
+        <p class="tn-eyebrow">Dónde estamos</p>
+        <h2>Vení a visitarnos</h2>
+        <ul>
+          <?php if ($direccion !== ''): ?>
+            <li><i class="bi bi-geo-alt-fill" aria-hidden="true"></i><div><b>Dirección</b><a href="<?= e(sitio_direccion_url()) ?>" target="_blank" rel="noopener noreferrer"><?= e($direccion) ?></a></div></li>
+          <?php endif; ?>
+          <?php if ($horario !== ''): ?>
+            <li><i class="bi bi-clock-fill" aria-hidden="true"></i><div><b>Horarios</b><span><?= e($horario) ?></span></div></li>
+          <?php endif; ?>
+          <?php if ($whatsapp !== ''): ?>
+            <li><i class="bi bi-whatsapp" aria-hidden="true"></i><div><b>WhatsApp</b><a href="<?= e($whatsapp) ?>" target="_blank" rel="noopener noreferrer"><?= e(sitio_telefono() ?: 'Escribinos') ?></a></div></li>
+          <?php endif; ?>
+          <?php if ($direccion === '' && $horario === '' && $whatsapp === ''): ?>
+            <li><i class="bi bi-envelope" aria-hidden="true"></i><div><b>Contacto</b><a href="contacto.php">Escribinos</a></div></li>
+          <?php endif; ?>
+        </ul>
+        <?php if (!empty($sedes)): ?>
+          <div class="tn-sedes">
+            <?php foreach ($sedes as $i => $sede): ?>
+              <a class="tn-btn <?= $i === 0 ? '' : 'line' ?> sm" href="sede.php?id=<?= (int) $sede["id"] ?>"><?= e($sede["nombre"]) ?></a>
+            <?php endforeach; ?>
+          </div>
+        <?php endif; ?>
+      </div>
+      <div class="tn-mapa">
+        <?php if ($mapa !== ''): ?>
+          <iframe src="<?= e($mapa) ?>" title="Mapa de <?= e(sitio_nombre()) ?>" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>
+        <?php else: ?>
+          <div class="tn-vacio" style="padding-top:110px"><i class="bi bi-geo-alt" style="font-size:34px"></i><p>El mapa se mostrará acá.</p></div>
+        <?php endif; ?>
+      </div>
+    </div>
+  </section>
+
+  </main>
 
   <!-- ======================== FOOTER ======================== -->
 <?php require __DIR__ . '/partials/footer.php'; ?>
+
+  <div class="tn-fijo"><a class="tn-btn" href="<?= $urlReservar ?>">Reservar turno</a></div>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script src="assets/js/main.js"></script>
