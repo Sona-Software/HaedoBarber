@@ -179,7 +179,7 @@ function turnos_id($valor): ?int
 }
 
 /** Valida solo el día (formato, cerrado, pasado, máximo). Devuelve código de error o null. */
-function turnos_validar_dia(string $fecha, int $ahora): ?string
+function turnos_validar_dia(string $fecha, int $ahora, ?array $bloques = null): ?string
 {
     if (!turnos_fecha_valida($fecha)) {
         return 'datos_invalidos';
@@ -188,9 +188,16 @@ function turnos_validar_dia(string $fecha, int $ahora): ?string
     if ($fecha < $hoy) {
         return 'fecha_pasada';
     }
-    $dow = (int) date('N', turnos_ts($fecha, '12:00'));
-    if (in_array($dow, TURNOS_DIAS_CERRADOS, true)) {
-        return 'dia_cerrado';
+    if ($bloques !== null) {
+        // Horario propio del profesional: sin bloques ese día = no trabaja (no aplica el cierre global).
+        if ($bloques === []) {
+            return 'dia_cerrado';
+        }
+    } else {
+        $dow = (int) date('N', turnos_ts($fecha, '12:00'));
+        if (in_array($dow, TURNOS_DIAS_CERRADOS, true)) {
+            return 'dia_cerrado';
+        }
     }
     $maximo = date('Y-m-d', $ahora + TURNOS_ANTICIPACION_MAX_DIAS * 86400);
     if ($fecha > $maximo) {
@@ -203,16 +210,18 @@ function turnos_validar_dia(string $fecha, int $ahora): ?string
  * Validación completa de fecha/hora/duración. Es LA ÚNICA fuente de verdad: la usan
  * tanto la grilla de disponibilidad como el controller al crear el turno.
  */
-function turnos_validar_horario(string $fecha, string $hora, int $duracionMin, int $ahora): ?string
+function turnos_validar_horario(string $fecha, string $hora, int $duracionMin, int $ahora, ?array $bloques = null, ?int $pasoMin = null): ?string
 {
     if (!turnos_fecha_valida($fecha) || !turnos_hora_valida($hora) || $duracionMin <= 0 || $duracionMin > 480) {
         return 'datos_invalidos';
     }
 
-    $errDia = turnos_validar_dia($fecha, $ahora);
+    $errDia = turnos_validar_dia($fecha, $ahora, $bloques);
     if ($errDia !== null) {
         return $errDia;
     }
+    $bloquesUsar = $bloques ?? TURNOS_BLOQUES;
+    $paso = ($pasoMin !== null && $pasoMin > 0) ? $pasoMin : TURNOS_SLOT_MIN;
 
     $inicio = turnos_ts($fecha, $hora);
     $fin = $inicio + $duracionMin * 60;
@@ -224,11 +233,11 @@ function turnos_validar_horario(string $fecha, string $hora, int $duracionMin, i
         return 'anticipacion_minima';
     }
 
-    foreach (TURNOS_BLOQUES as $bloque) {
+    foreach ($bloquesUsar as $bloque) {
         $iniBloque = turnos_ts($fecha, $bloque[0]);
         $finBloque = turnos_ts($fecha, $bloque[1]);
         if ($inicio >= $iniBloque && $fin <= $finBloque) {
-            if ((($inicio - $iniBloque) / 60) % TURNOS_SLOT_MIN !== 0) {
+            if ((($inicio - $iniBloque) / 60) % $paso !== 0) {
                 return 'horario_invalido'; // no alineado a la grilla
             }
             return null;
@@ -245,18 +254,19 @@ function turnos_solapan(int $iniA, int $finA, int $iniB, int $finB): bool
 /**
  * Horarios libres (H:i) para un día. $ocupados = [['hora' => 'HH:MM[:SS]', 'duracion_min' => n], ...]
  */
-function turnos_slots_disponibles(string $fecha, int $duracionMin, array $ocupados, int $ahora): array
+function turnos_slots_disponibles(string $fecha, int $duracionMin, array $ocupados, int $ahora, ?array $bloques = null, ?int $pasoMin = null): array
 {
     $slots = [];
-    if (turnos_validar_dia($fecha, $ahora) !== null || $duracionMin <= 0) {
+    if (turnos_validar_dia($fecha, $ahora, $bloques) !== null || $duracionMin <= 0) {
         return $slots;
     }
-    foreach (TURNOS_BLOQUES as $bloque) {
+    $paso = ($pasoMin !== null && $pasoMin > 0) ? $pasoMin : TURNOS_SLOT_MIN;
+    foreach ($bloques ?? TURNOS_BLOQUES as $bloque) {
         $iniBloque = turnos_ts($fecha, $bloque[0]);
         $finBloque = turnos_ts($fecha, $bloque[1]);
-        for ($t = $iniBloque; $t + $duracionMin * 60 <= $finBloque; $t += TURNOS_SLOT_MIN * 60) {
+        for ($t = $iniBloque; $t + $duracionMin * 60 <= $finBloque; $t += $paso * 60) {
             $hora = date('H:i', $t);
-            if (turnos_validar_horario($fecha, $hora, $duracionMin, $ahora) !== null) {
+            if (turnos_validar_horario($fecha, $hora, $duracionMin, $ahora, $bloques, $pasoMin) !== null) {
                 continue;
             }
             $libre = true;
