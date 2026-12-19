@@ -311,6 +311,9 @@ function turnos_mensajes_error(): array
         'limite_cancelaciones' => 'Cancelaste muchos turnos en pocos días. Para cancelar este contactá a la barbería.',
         'turno_inexistente' => 'No encontramos ese turno.',
         'turno_no_cancelable' => 'Ese turno ya no se puede cancelar.',
+        'servicio_no_disponible' => 'Ese servicio no está disponible para reservar.',
+        'servicio_solo_solicitud' => 'Este servicio se pide por solicitud; completá el formulario y te contactamos.',
+        'profesional_no_hace_servicio' => 'Esa persona no realiza ese servicio. Elegí otra.',
         'db_error' => 'Ocurrió un error al procesar la operación. Intentá nuevamente en unos minutos.',
     ];
 }
@@ -326,7 +329,7 @@ function turnos_mensaje_error(?string $codigo): ?string
 function turnos_url_reserva(string $base, string $error, array $sel = []): string
 {
     $q = ['error' => $error];
-    foreach (['sede_id', 'barbero_id', 'servicio_id', 'fecha'] as $k) {
+    foreach (['categoria_id', 'servicio_id', 'sede_id', 'barbero_id', 'fecha'] as $k) {
         if (!empty($sel[$k])) {
             $q[$k] = $sel[$k];
         }

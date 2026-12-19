@@ -92,154 +92,35 @@ if ($accion === "cancelar_usuario") {
 /* ------------------------------ Crear ------------------------------ */
 if ($accion === "crear") {
 
+    require_once __DIR__ . '/../config/agenda_helper.php';
+
     $sel = [
+        "categoria_id" => (string) ($_POST["categoria_id"] ?? ""),
+        "servicio_id" => (string) ($_POST["servicio_id"] ?? ""),
         "sede_id" => (string) ($_POST["sede_id"] ?? ""),
         "barbero_id" => (string) ($_POST["barbero_id"] ?? ""),
-        "servicio_id" => (string) ($_POST["servicio_id"] ?? ""),
         "fecha" => (string) ($_POST["fecha"] ?? ""),
     ];
-    $hora = trim((string) ($_POST["hora"] ?? ""));
-    $observaciones = trim((string) ($_POST["observaciones"] ?? ""));
 
-    $volver = function (string $error) use ($sel) {
-        header("Location: " . turnos_url_reserva("../public/user/", $error, $sel));
+    $resultado = turnos_crear_reserva($conn, $usuarioId, [
+        "sede_id" => $sel["sede_id"],
+        "barbero_id" => $sel["barbero_id"],
+        "servicio_id" => $sel["servicio_id"],
+        "fecha" => $sel["fecha"],
+        "hora" => (string) ($_POST["hora"] ?? ""),
+        "observaciones" => (string) ($_POST["observaciones"] ?? ""),
+    ], $ip, time());
+
+    if (!$resultado["ok"]) {
+        header("Location: " . turnos_url_reserva("../public/user/", $resultado["error"], $sel));
         exit;
-    };
-
-    try {
-        // 1) Rate limiting por IP y por cuenta (antes de hacer cualquier otro trabajo).
-        $limite = turnos_rate_limit($conn, $ip, $usuarioId, "crear");
-        if ($limite !== null) {
-            $volver($limite);
-        }
-        $intentoId = turnos_log_intento($conn, $ip, $usuarioId, "crear", false);
-
-        // 2) Datos básicos
-        if ($sel["sede_id"] === "" || $sel["barbero_id"] === "" || $sel["servicio_id"] === "" || $sel["fecha"] === "" || $hora === "") {
-            $volver("campos_vacios");
-        }
-
-        $sedeId = turnos_id($sel["sede_id"]);
-        $barberoId = turnos_id($sel["barbero_id"]);
-        $servicioId = turnos_id($sel["servicio_id"]);
-
-        if ($sedeId === null || $barberoId === null || $servicioId === null) {
-            $volver("datos_invalidos");
-        }
-
-        if (mb_strlen($observaciones, "UTF-8") > TURNOS_OBS_MAX) {
-            $volver("observaciones_largas");
-        }
-        // Sin caracteres de control (salvo saltos de línea)
-        $observaciones = preg_replace('/[^\P{C}\n]/u', "", $observaciones) ?? "";
-
-        // 3) Restricciones de la cuenta (cuenta nueva, ausencias)
-        $restriccion = turnos_restriccion_usuario($conn, $usuarioId);
-        if ($restriccion !== null) {
-            $volver($restriccion);
-        }
-
-        // 4) Sede / barbero / servicio válidos y activos
-        $stmtValidar = $conn->prepare("SELECT sv.duracion_min
-                                       FROM barberos b
-                                       INNER JOIN sedes s ON s.id = b.sede_id AND s.activo = 1
-                                       INNER JOIN servicios sv ON sv.id = :servicio_id AND sv.activo = 1
-                                       WHERE b.id = :barbero_id
-                                       AND b.sede_id = :sede_id
-                                       AND b.activo = 1");
-        $stmtValidar->execute([
-            ":servicio_id" => $servicioId,
-            ":barbero_id" => $barberoId,
-            ":sede_id" => $sedeId,
-        ]);
-        $datosReserva = $stmtValidar->fetch(PDO::FETCH_ASSOC);
-
-        if (!$datosReserva) {
-            $volver("datos_invalidos");
-        }
-
-        $duracionNueva = intval($datosReserva["duracion_min"]);
-        $fecha = $sel["fecha"];
-
-        // 5) Fecha/hora: misma validación que usa la grilla de disponibilidad
-        $errHorario = turnos_validar_horario($fecha, $hora, $duracionNueva, time());
-        if ($errHorario !== null) {
-            $volver($errHorario);
-        }
-
-        $inicioNuevo = turnos_ts($fecha, $hora);
-        $finNuevo = $inicioNuevo + ($duracionNueva * 60);
-
-        // 6) Transacción: se bloquea la cuenta y el barbero para serializar reservas concurrentes
-        $conn->beginTransaction();
-
-        $stmtLockU = $conn->prepare("SELECT id FROM usuarios WHERE id = :id FOR UPDATE");
-        $stmtLockU->execute([":id" => $usuarioId]);
-        if (!$stmtLockU->fetchColumn()) {
-            $conn->rollBack();
-            header("Location: ../public/login.php");
-            exit;
-        }
-
-        $stmtLock = $conn->prepare("SELECT id FROM barberos WHERE id = :id FOR UPDATE");
-        $stmtLock->execute([":id" => $barberoId]);
-
-        $errUsuario = turnos_validar_limites_usuario($conn, $usuarioId, $fecha, $inicioNuevo, $finNuevo);
-        if ($errUsuario !== null) {
-            $conn->rollBack();
-            $volver($errUsuario);
-        }
-
-        // Cupo semanal: dentro del cupo nace confirmado; pasado el cupo va a la canasta de confirmación manual.
-        [$creadasSemana, $enCanasta] = turnos_conteos_usuario($conn, $usuarioId, time());
-        $decision = turnos_decidir_estado($creadasSemana, $enCanasta);
-        if ($decision["error"] !== null) {
-            $conn->rollBack();
-            $volver($decision["error"]);
-        }
-        $estadoNuevo = $decision["estado"];
-        $requiereConfirmacion = $decision["requiere_confirmacion"];
-
-        foreach (turnos_ocupados_barbero($conn, $barberoId, $fecha) as $ocupado) {
-            $iniEx = turnos_ts($fecha, substr($ocupado["hora"], 0, 5));
-            $finEx = $iniEx + (intval($ocupado["duracion_min"]) * 60);
-
-            if (turnos_solapan($inicioNuevo, $finNuevo, $iniEx, $finEx)) {
-                $conn->rollBack();
-                $volver("horario_ocupado");
-            }
-        }
-
-        $stmtCrear = $conn->prepare("INSERT INTO turnos
-                        (usuario_id, sede_id, barbero_id, servicio_id, fecha, hora, estado, requiere_confirmacion, observaciones)
-                     VALUES
-                        (:usuario_id, :sede_id, :barbero_id, :servicio_id, :fecha, :hora, :estado, :requiere, :observaciones)");
-        $stmtCrear->execute([
-            ":estado" => $estadoNuevo,
-            ":requiere" => $requiereConfirmacion,
-            ":usuario_id" => $usuarioId,
-            ":sede_id" => $sedeId,
-            ":barbero_id" => $barberoId,
-            ":servicio_id" => $servicioId,
-            ":fecha" => $fecha,
-            ":hora" => $hora,
-            ":observaciones" => $observaciones,
-        ]);
-        $conn->commit();
-
-        turnos_marcar_exito($conn, $intentoId);
-
-    } catch (PDOException $e) {
-        if ($conn->inTransaction()) {
-            $conn->rollBack();
-        }
-        // 1062 = clave duplicada: otro usuario tomó el horario justo antes.
-        if (isset($e->errorInfo[1]) && (int) $e->errorInfo[1] === 1062) {
-            $volver("horario_ocupado");
-        }
-        error_log("Turnero: error creando turno: " . $e->getMessage());
-        $volver("db_error");
     }
+
+    $sedeId = $resultado["sede_id"];
+    $servicioId = $resultado["servicio_id"];
+    $requiereConfirmacion = $resultado["requiere"];
+    $fecha = $sel["fecha"];
+    $hora = trim((string) ($_POST["hora"] ?? ""));
 
     // Correo de confirmación: el turno ya está creado, un fallo de mail no debe afectar el resultado.
     try {
@@ -259,31 +140,16 @@ if ($accion === "crear") {
 
         if ($userData && $userData["email"]) {
             if ($requiereConfirmacion === 1) {
-                EmailService::enviarPendiente(
-                    $userData["email"],
-                    $userData["nombre"],
-                    $fecha,
-                    $hora,
-                    $nombreSede,
-                    $nombreServicio
-                );
+                EmailService::enviarPendiente($userData["email"], $userData["nombre"], $fecha, $hora, $nombreSede, $nombreServicio);
             } else {
-                EmailService::enviarConfirmacion(
-                    $userData["email"],
-                    $userData["nombre"],
-                    $fecha,
-                    $hora,
-                    $nombreSede,
-                    $nombreServicio
-                );
+                EmailService::enviarConfirmacion($userData["email"], $userData["nombre"], $fecha, $hora, $nombreSede, $nombreServicio);
             }
         }
     } catch (\Throwable $e) {
         error_log("Turnero: error enviando confirmación: " . $e->getMessage());
     }
 
-    $resultado = $requiereConfirmacion === 1 ? "turno_pendiente" : "turno_confirmado";
-    header("Location: ../public/user/panel_usuario.php?success=" . $resultado);
+    header("Location: ../public/user/panel_usuario.php?success=" . ($requiereConfirmacion === 1 ? "turno_pendiente" : "turno_confirmado"));
     exit;
 }
 

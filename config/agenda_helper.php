@@ -125,3 +125,149 @@ function agenda_asignar_profesional(PDO $conn, array $barberoIds, array $servici
     }
     return null;
 }
+
+/**
+ * Crea una reserva directa. $datos: sede_id, barbero_id (0 = cualquiera disponible), servicio_id, fecha, hora, observaciones.
+ * Devuelve ['ok'=>true,'turno_id','estado','requiere','barbero_id','sede_id','servicio_id'] o ['ok'=>false,'error'=>código].
+ */
+function turnos_crear_reserva(PDO $conn, int $usuarioId, array $datos, string $ip, int $ahora): array
+{
+    $err = fn(string $c) => ['ok' => false, 'error' => $c];
+
+    try {
+        $limite = turnos_rate_limit($conn, $ip, $usuarioId, 'crear');
+        if ($limite !== null) {
+            return $err($limite);
+        }
+        $intentoId = turnos_log_intento($conn, $ip, $usuarioId, 'crear', false);
+
+        $sedeRaw = trim((string) ($datos['sede_id'] ?? ''));
+        $barberoRaw = trim((string) ($datos['barbero_id'] ?? ''));
+        $servicioRaw = trim((string) ($datos['servicio_id'] ?? ''));
+        $fecha = (string) ($datos['fecha'] ?? '');
+        $hora = trim((string) ($datos['hora'] ?? ''));
+        $observaciones = trim((string) ($datos['observaciones'] ?? ''));
+
+        if ($sedeRaw === '' || $barberoRaw === '' || $servicioRaw === '' || $fecha === '' || $hora === '') {
+            return $err('campos_vacios');
+        }
+        $sedeId = turnos_id($sedeRaw);
+        $servicioId = turnos_id($servicioRaw);
+        $cualquiera = ($barberoRaw === '0');
+        $barberoId = $cualquiera ? 0 : turnos_id($barberoRaw);
+        if ($sedeId === null || $servicioId === null || $barberoId === null) {
+            return $err('datos_invalidos');
+        }
+        if (mb_strlen($observaciones, 'UTF-8') > TURNOS_OBS_MAX) {
+            return $err('observaciones_largas');
+        }
+        $observaciones = preg_replace('/[^\P{C}\n]/u', '', $observaciones) ?? '';
+
+        $restriccion = turnos_restriccion_usuario($conn, $usuarioId);
+        if ($restriccion !== null) {
+            return $err($restriccion);
+        }
+
+        $servicio = agenda_servicio($conn, $servicioId);
+        if ($servicio === null) {
+            return $err('servicio_no_disponible');
+        }
+        if ($servicio['modo_reserva'] !== 'directa') {
+            return $err('servicio_solo_solicitud');
+        }
+
+        $stSede = $conn->prepare("SELECT COUNT(*) FROM sedes WHERE id = :id AND activo = 1");
+        $stSede->execute([':id' => $sedeId]);
+        if ((int) $stSede->fetchColumn() === 0) {
+            return $err('datos_invalidos');
+        }
+
+        $candidatos = array_map(fn($p) => (int) $p['id'], agenda_profesionales_servicio($conn, $servicioId, $sedeId));
+        if ($cualquiera) {
+            if ($candidatos === []) {
+                return $err('servicio_no_disponible');
+            }
+        } elseif (!in_array($barberoId, $candidatos, true)) {
+            $stB = $conn->prepare("SELECT COUNT(*) FROM barberos WHERE id = :b AND sede_id = :s AND activo = 1");
+            $stB->execute([':b' => $barberoId, ':s' => $sedeId]);
+            return $err((int) $stB->fetchColumn() === 1 ? 'profesional_no_hace_servicio' : 'datos_invalidos');
+        }
+        $duracion = (int) $servicio['duracion_min'];
+        $paso = isset($servicio['paso_min']) ? (int) $servicio['paso_min'] : null;
+        $listaProfesionales = $cualquiera ? $candidatos : [$barberoId];
+
+        // Validación previa (sin bloqueo): si ningún candidato admite el horario, se informa el motivo.
+        $primerError = null;
+        $algunoValido = false;
+        foreach ($listaProfesionales as $pid) {
+            $e = turnos_validar_horario($fecha, $hora, $duracion, $ahora, agenda_bloques_profesional($conn, $pid, $fecha), $paso);
+            if ($e === null) {
+                $algunoValido = true;
+                break;
+            }
+            $primerError ??= $e;
+        }
+        if (!$algunoValido) {
+            return $err($primerError ?? 'datos_invalidos');
+        }
+
+        $inicioNuevo = turnos_ts($fecha, $hora);
+        $finNuevo = $inicioNuevo + $duracion * 60;
+
+        $conn->beginTransaction();
+
+        $lockU = $conn->prepare("SELECT id FROM usuarios WHERE id = :id FOR UPDATE");
+        $lockU->execute([':id' => $usuarioId]);
+        if (!$lockU->fetchColumn()) {
+            $conn->rollBack();
+            return $err('datos_invalidos');
+        }
+
+        $errUsuario = turnos_validar_limites_usuario($conn, $usuarioId, $fecha, $inicioNuevo, $finNuevo);
+        if ($errUsuario !== null) {
+            $conn->rollBack();
+            return $err($errUsuario);
+        }
+        [$creadasSemana, $enCanasta] = turnos_conteos_usuario($conn, $usuarioId, $ahora);
+        $decision = turnos_decidir_estado($creadasSemana, $enCanasta);
+        if ($decision['error'] !== null) {
+            $conn->rollBack();
+            return $err($decision['error']);
+        }
+
+        // Dentro del bloqueo: se (re)valida horario y solapamiento y, si es "cualquiera", se asigna.
+        $elegido = agenda_asignar_profesional($conn, $listaProfesionales, $servicio, $fecha, $hora, $ahora);
+        if ($elegido === null) {
+            $conn->rollBack();
+            return $err('horario_ocupado');
+        }
+
+        $ins = $conn->prepare("INSERT INTO turnos
+                (usuario_id, sede_id, barbero_id, servicio_id, fecha, hora, estado, requiere_confirmacion, observaciones)
+             VALUES (:u, :sede, :b, :sv, :f, :h, :estado, :req, :obs)");
+        $ins->execute([
+            ':u' => $usuarioId, ':sede' => $sedeId, ':b' => $elegido, ':sv' => $servicioId,
+            ':f' => $fecha, ':h' => $hora, ':estado' => $decision['estado'],
+            ':req' => $decision['requiere_confirmacion'], ':obs' => $observaciones,
+        ]);
+        $turnoId = (int) $conn->lastInsertId();
+        $conn->commit();
+
+        turnos_marcar_exito($conn, $intentoId);
+
+        return [
+            'ok' => true, 'turno_id' => $turnoId, 'estado' => $decision['estado'],
+            'requiere' => (int) $decision['requiere_confirmacion'], 'barbero_id' => $elegido,
+            'sede_id' => $sedeId, 'servicio_id' => $servicioId,
+        ];
+    } catch (PDOException $e) {
+        if ($conn->inTransaction()) {
+            $conn->rollBack();
+        }
+        if (isset($e->errorInfo[1]) && (int) $e->errorInfo[1] === 1062) {
+            return $err('horario_ocupado'); // otro usuario tomó el horario justo antes
+        }
+        error_log('Turnero: error creando turno: ' . $e->getMessage());
+        return $err('db_error');
+    }
+}
