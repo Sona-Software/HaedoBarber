@@ -1,8 +1,8 @@
-CREATE DATABASE IF NOT EXISTS haedobarber_db
+CREATE DATABASE IF NOT EXISTS turnero_db
 CHARACTER SET utf8mb4
 COLLATE utf8mb4_unicode_ci;
 
-USE haedobarber_db;
+USE turnero_db;
 
 SET FOREIGN_KEY_CHECKS = 0;
 

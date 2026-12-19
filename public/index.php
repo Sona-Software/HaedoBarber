@@ -33,7 +33,7 @@ try {
   <meta charset="UTF-8">
   <meta name="format-detection" content="telephone=no">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Haedo Barber</title>
+  <title><?= e(sitio_nombre()) ?></title>
 
   <link rel="icon" type="image/png" href="assets/img/favicon.png?v=2">
   <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png?v=2">
@@ -48,7 +48,7 @@ try {
   <nav class="navbar navbar-expand-lg navbar-dark fixed-top" id="mainNav">
     <div class="container">
       <a class="navbar-brand" href="index.php">
-        <img src="assets/img/logo-haedobarber.png?v=2" alt="Haedo Barber" class="brand-logo" width="800" height="298">
+        <img src="assets/img/logo-turnero.svg?v=1" alt="<?= e(sitio_nombre()) ?>" class="brand-logo" width="800" height="298">
       </a>
 
       <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navbarMenu">
@@ -161,7 +161,7 @@ try {
 
           <h1 class="hero-title">
             EL ARTE<br>
-            <span class="title-gold">DE HAEDO.</span>
+            <span class="title-gold">DE ATENDERTE.</span>
           </h1>
 
           <p class="hero-subtitle">
@@ -181,7 +181,7 @@ try {
           <div class="hero-img-frame">
             <div class="hero-img-inner">
               <img src="assets/img/hero-principal.webp"
-                   alt="Interior de Haedo Barber: sillón de barbero frente a los espejos"
+                   alt="Interior de <?= e(sitio_nombre()) ?>: sillón de barbero frente a los espejos"
                    class="hero-photo" width="1179" height="1475" fetchpriority="high" decoding="async">
             </div>
 
@@ -223,7 +223,7 @@ try {
         <div class="col-lg-5">
           <div class="about-img-grid">
             <img src="assets/img/quienes-personal.webp"
-                 alt="Barberos atendiendo clientes dentro de Haedo Barber"
+                 alt="Barberos atendiendo clientes dentro de <?= e(sitio_nombre()) ?>"
                  class="about-img-main" width="1179" height="1342" loading="lazy" decoding="async">
 
             <img src="assets/img/quienes-equipo.webp"
@@ -246,7 +246,7 @@ try {
           </h2>
 
           <p class="section-body">
-            En <strong>Haedo Barber</strong> entendemos que un buen corte no es solo estética:
+            En <strong><?= e(sitio_nombre()) ?></strong> entendemos que un buen corte no es solo estética:
             es confianza, es carácter. Desde el 2020 trabajamos con dedicación artesanal,
             combinando técnica clásica con tendencias actuales.
           </p>

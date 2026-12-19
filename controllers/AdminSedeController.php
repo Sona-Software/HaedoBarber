@@ -210,7 +210,7 @@ try {
     exit;
 
 } catch (PDOException $e) {
-    error_log('Haedo Barber (AdminSede): ' . $e->getMessage());
+    error_log('Turnero (AdminSede): ' . $e->getMessage());
     header("Location: ../public/admin/sedes.php?error=db");
     exit;
 }

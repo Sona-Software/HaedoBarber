@@ -1,4 +1,4 @@
-# --- Haedo Barber: endurecimiento Apache (requiere AllowOverride All) ---
+# --- Turnero: endurecimiento Apache (requiere AllowOverride All) ---
 Options -Indexes -MultiViews
 ServerSignature Off
 

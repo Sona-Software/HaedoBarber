@@ -55,7 +55,7 @@ try {
     <aside class="admin-sidebar">
       <div>
         <div class="admin-brand">
-          <img src="../assets/img/logo-haedobarber.png?v=2" alt="Haedo Barber" class="brand-logo brand-logo-admin" width="800" height="298">
+          <img src="../assets/img/logo-turnero.svg?v=1" alt="<?= e(sitio_nombre()) ?>" class="brand-logo brand-logo-admin" width="800" height="298">
         </div>
 
         <nav class="admin-menu">
@@ -204,7 +204,7 @@ try {
                             </button>
 
                             <a
-                            href="mailto:<?php echo htmlspecialchars($mensaje["email"]); ?>?subject=Respuesta%20Haedo%20Barber"
+                            href="mailto:<?php echo htmlspecialchars($mensaje["email"]); ?>?subject=Respuesta%20<?php echo rawurlencode(sitio_nombre()); ?>"
                             class="btn btn-gold btn-sm">
                             Responder
                             </a>
@@ -257,7 +257,7 @@ try {
 
                     <div class="modal-footer">
                         <a 
-                        href="mailto:<?php echo htmlspecialchars($mensaje["email"]); ?>?subject=Respuesta%20Haedo%20Barber"
+                        href="mailto:<?php echo htmlspecialchars($mensaje["email"]); ?>?subject=Respuesta%20<?php echo rawurlencode(sitio_nombre()); ?>"
                         class="btn btn-gold">
                         Responder por email
                         </a>

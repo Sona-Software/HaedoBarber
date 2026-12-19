@@ -96,7 +96,7 @@ try {
                 );
             }
         } catch (\Throwable $e) {
-            error_log("Haedo Barber: error enviando aviso de turno: " . $e->getMessage());
+            error_log("Turnero: error enviando aviso de turno: " . $e->getMessage());
         }
     }
 
@@ -108,7 +108,7 @@ try {
     if ($conn->inTransaction()) {
         $conn->rollBack();
     }
-    error_log("Haedo Barber: error actualizando turno: " . $e->getMessage());
+    error_log("Turnero: error actualizando turno: " . $e->getMessage());
     header("Location: ../public/admin/turnos.php?error=db_error");
     exit;
 }

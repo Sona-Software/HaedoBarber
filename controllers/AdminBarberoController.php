@@ -220,7 +220,7 @@ try {
     exit;
 
 } catch (PDOException $e) {
-    error_log('Haedo Barber (AdminBarbero): ' . $e->getMessage());
+    error_log('Turnero (AdminBarbero): ' . $e->getMessage());
     header("Location: ../public/admin/barberos.php?error=db");
     exit;
 }

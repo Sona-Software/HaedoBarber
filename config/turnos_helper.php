@@ -362,7 +362,7 @@ function turnos_rate_limit(PDO $conn, string $ip, int $usuarioId, string $accion
         if (!turnos_tabla_faltante($e)) {
             throw $e;
         }
-        error_log('Haedo Barber: falta la tabla turnos_intentos (correr migrations_003_turnos_antiabuso.sql)');
+        error_log('Turnero: falta la tabla turnos_intentos (correr migrations_003_turnos_antiabuso.sql)');
     }
     return null;
 }

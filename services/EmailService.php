@@ -1,6 +1,7 @@
 <?php
 
 require_once __DIR__ . '/../config/env.php';
+require_once __DIR__ . '/../config/site.php';
 
 use PHPMailer\PHPMailer\PHPMailer;
 use PHPMailer\PHPMailer\Exception;
@@ -25,7 +26,7 @@ class EmailService {
         $mail->Port       = $puerto;
         $mail->SMTPDebug  = 0;
 
-        $mail->setFrom($_ENV['SMTP_FROM'] ?? '', $_ENV['SMTP_FROM_NAME'] ?? 'Haedo Barber');
+        $mail->setFrom($_ENV['SMTP_FROM'] ?? '', $_ENV['SMTP_FROM_NAME'] ?? sitio_nombre());
         
         return $mail;
     }
@@ -45,11 +46,11 @@ class EmailService {
             $mail = self::configurarMailer();
             $mail->addAddress($emailDestino, $nombrePlano);
             $mail->isHTML(true);
-            $mail->Subject = 'Confirmacion de Turno - HAEDO BARBER';
+            $mail->Subject = 'Confirmacion de Turno - ' . sitio_nombre();
             $mail->Body    = "<h3>¡Hola $nombreUsuario!</h3><p>Tu turno ha sido reservado exitosamente.</p><ul><li><strong>Fecha:</strong> $fecha</li><li><strong>Hora:</strong> $hora</li><li><strong>Sede:</strong> $sede</li><li><strong>Servicio:</strong> $servicio</li></ul><p>¡Te esperamos!</p>";
             return $mail->send();
         } catch (\Throwable $e) {
-            error_log('Haedo Barber: error enviando confirmacion: ' . $e->getMessage());
+            error_log('Turnero: error enviando confirmacion: ' . $e->getMessage());
             return false;
         }
     }
@@ -69,15 +70,15 @@ class EmailService {
             $sede = self::esc($sede);
             $servicio = self::esc($servicio);
             if ($tipo === 'confirmado') {
-                $asunto = 'Turno confirmado - HAEDO BARBER';
+                $asunto = 'Turno confirmado - ' . sitio_nombre();
                 $intro = 'Tu turno quedó <strong>confirmado</strong>.';
                 $cierre = '¡Te esperamos!';
             } elseif ($tipo === 'rechazado') {
-                $asunto = 'Turno no confirmado - HAEDO BARBER';
+                $asunto = 'Turno no confirmado - ' . sitio_nombre();
                 $intro = 'Lamentablemente no pudimos confirmar tu turno y fue cancelado.';
                 $cierre = 'Podés elegir otro horario o contactarnos por WhatsApp.';
             } else {
-                $asunto = 'Turno pendiente de confirmación - HAEDO BARBER';
+                $asunto = 'Turno pendiente de confirmación - ' . sitio_nombre();
                 $intro = 'Recibimos tu reserva y quedó <strong>pendiente de confirmación</strong>. El horario queda reservado mientras la revisamos y te avisaremos por WhatsApp.';
                 $cierre = 'Gracias por tu paciencia.';
             }
@@ -88,7 +89,7 @@ class EmailService {
             $mail->Body    = "<h3>¡Hola $nombreUsuario!</h3><p>$intro</p><ul><li><strong>Fecha:</strong> $fecha</li><li><strong>Hora:</strong> $hora</li><li><strong>Sede:</strong> $sede</li><li><strong>Servicio:</strong> $servicio</li></ul><p>$cierre</p>";
             return $mail->send();
         } catch (\Throwable $e) {
-            error_log('Haedo Barber: error enviando aviso de turno: ' . $e->getMessage());
+            error_log('Turnero: error enviando aviso de turno: ' . $e->getMessage());
             return false;
         }
     }
@@ -102,11 +103,11 @@ class EmailService {
             $mail = self::configurarMailer();
             $mail->addAddress($emailDestino, $nombrePlano);
             $mail->isHTML(true);
-            $mail->Subject = 'Recordatorio de Turno - HAEDO BARBER';
+            $mail->Subject = 'Recordatorio de Turno - ' . sitio_nombre();
             $mail->Body    = "<h3>¡Hola $nombreUsuario!</h3><p>Te recordamos que tienes un turno con nosotros <strong>hoy a las $hora</strong> en nuestra sucursal de <strong>$sede</strong>.</p><p>Por favor, intenta llegar 5 minutos antes.</p><p>¡Nos vemos pronto!</p>";
             return $mail->send();
         } catch (\Throwable $e) {
-            error_log('Haedo Barber: error enviando recordatorio: ' . $e->getMessage());
+            error_log('Turnero: error enviando recordatorio: ' . $e->getMessage());
             return false;
         }
     }

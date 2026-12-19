@@ -1,5 +1,5 @@
 /* ============================================================
-   HAEDO BARBER | JS de paneles (admin / cliente)
+   TURNERO | JS de paneles (admin / cliente)
    - Etiquetas data-label en tablas para verlas como tarjetas en móvil.
    - Centra el enlace activo del menú horizontal en móvil.
    - Mueve los modales a <body> para que queden sobre el backdrop.

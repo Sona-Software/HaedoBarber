@@ -20,8 +20,8 @@ $hbRedes = [
     <div class="hb-footer-grid">
 
       <div class="hb-footer-brand">
-        <a href="index.php" class="hb-footer-logo" aria-label="Haedo Barber, inicio">
-          <img src="assets/img/logo-haedobarber.png?v=2" alt="Haedo Barber" width="800" height="298">
+        <a href="index.php" class="hb-footer-logo" aria-label="<?= e(sitio_nombre()) ?>, inicio">
+          <img src="assets/img/logo-turnero.svg?v=1" alt="<?= e(sitio_nombre()) ?>" width="800" height="298">
         </a>
         <ul class="hb-footer-social" aria-label="Redes sociales">
           <?php foreach ($hbRedes as [$nombre, $icono, $href]): if ($href === '') { continue; } ?>
@@ -76,7 +76,7 @@ $hbRedes = [
     </div>
 
     <div class="hb-footer-bottom">
-      <p>&copy; <?php echo date('Y'); ?> Haedo Barber</p>
+      <p>&copy; <?php echo date('Y'); ?> <?= e(sitio_nombre()) ?></p>
     </div>
   </div>
 </footer>

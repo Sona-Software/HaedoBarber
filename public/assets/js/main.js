@@ -1,5 +1,5 @@
 /* ============================================================
-   HAEDO BARBER — BARBERÍA | JavaScript principal
+   TURNERO | JavaScript principal
    ============================================================ */
 
 document.addEventListener('DOMContentLoaded', () => {

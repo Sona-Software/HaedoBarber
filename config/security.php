@@ -1,6 +1,6 @@
 <?php
 /**
- * Capa de seguridad común de Haedo Barber.
+ * Capa de seguridad común de Turnero.
  *
  * Incluir al principio de TODA página o controlador (reemplaza a session_start()):
  *   require_once __DIR__ . '/../config/security.php';
@@ -26,7 +26,7 @@ require_once __DIR__ . '/env.php';
 error_reporting(E_ALL);
 
 set_exception_handler(static function (Throwable $e): void {
-    error_log('Haedo Barber: excepción no controlada: ' . $e->getMessage() . ' en ' . $e->getFile() . ':' . $e->getLine());
+    error_log('Turnero: excepción no controlada: ' . $e->getMessage() . ' en ' . $e->getFile() . ':' . $e->getLine());
     if (PHP_SAPI !== 'cli' && !headers_sent()) {
         http_response_code(500);
         header('Content-Type: text/plain; charset=UTF-8');
@@ -266,7 +266,7 @@ function refrescar_usuario_sesion(PDO $conn): void
         $stmt->execute();
         $u = $stmt->fetch(PDO::FETCH_ASSOC);
     } catch (PDOException $ex) {
-        error_log('Haedo Barber: no se pudo revalidar el usuario: ' . $ex->getMessage());
+        error_log('Turnero: no se pudo revalidar el usuario: ' . $ex->getMessage());
         return;
     }
     if (!$u) {
@@ -302,7 +302,7 @@ function validar_password(string $password, string $email = ''): ?string
     if (!preg_match('/[A-Za-z]/', $password) || !preg_match('/\d/', $password)) {
         return 'password_debil';
     }
-    $comunes = ['password12', 'contrasena1', 'contraseña1', '1234567890', 'qwerty1234', 'abcdefg123', 'password123', 'haedobarber1'];
+    $comunes = ['password12', 'contrasena1', 'contraseña1', '1234567890', 'qwerty1234', 'abcdefg123', 'password123', 'turnero1234'];
     if (in_array(strtolower($password), $comunes, true)) {
         return 'password_debil';
     }
@@ -350,7 +350,7 @@ function rl_bloqueado(PDO $conn, string $tipo, string $ident, int $maxPar, int $
             || (int) ($r['por_ip'] ?? 0) >= $maxIp
             || ($ident !== '' && (int) ($r['por_ident'] ?? 0) >= $maxIdent);
     } catch (PDOException $ex) {
-        error_log('Haedo Barber: rate limit no disponible: ' . $ex->getMessage());
+        error_log('Turnero: rate limit no disponible: ' . $ex->getMessage());
         return false;
     }
 }
@@ -368,7 +368,7 @@ function rl_registrar(PDO $conn, string $tipo, string $ident = ''): void
             $conn->exec('DELETE FROM intentos_acceso WHERE creado_en < DATE_SUB(NOW(), INTERVAL 2 DAY)');
         }
     } catch (PDOException $ex) {
-        error_log('Haedo Barber: no se pudo registrar el intento: ' . $ex->getMessage());
+        error_log('Turnero: no se pudo registrar el intento: ' . $ex->getMessage());
     }
 }
 
@@ -382,7 +382,7 @@ function rl_limpiar(PDO $conn, string $tipo, string $ident): void
         $stmt->bindValue(':ident', $ident);
         $stmt->execute();
     } catch (PDOException $ex) {
-        error_log('Haedo Barber: no se pudo limpiar intentos: ' . $ex->getMessage());
+        error_log('Turnero: no se pudo limpiar intentos: ' . $ex->getMessage());
     }
 }
 
@@ -580,7 +580,7 @@ function recordar_login(PDO $conn): void
         // Rol y datos se toman de la base en este momento (no de la cookie).
         iniciar_sesion_usuario($u);
     } catch (PDOException $ex) {
-        error_log('Haedo Barber: error en recordarme: ' . $ex->getMessage());
+        error_log('Turnero: error en recordarme: ' . $ex->getMessage());
         recordar_borrar_cookies();
     }
 }
@@ -720,3 +720,5 @@ if (PHP_SAPI !== 'cli' && empty($_SESSION['usuario_id']) && !empty($_COOKIE['rem
     require_once __DIR__ . '/database.php';
     recordar_login($conn);
 }
+
+require_once __DIR__ . '/site.php';

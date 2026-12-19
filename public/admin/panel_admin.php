@@ -60,7 +60,7 @@ try {
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Panel Admin | Haedo Barber</title>
+  <title>Panel Admin | <?= e(sitio_nombre()) ?></title>
 
   <link rel="icon" type="image/png" href="../assets/img/favicon.png?v=2">
   <link rel="apple-touch-icon" href="../assets/img/apple-touch-icon.png?v=2">
@@ -77,7 +77,7 @@ try {
     <aside class="admin-sidebar">
       <div>
         <div class="admin-brand">
-          <img src="../assets/img/logo-haedobarber.png?v=2" alt="Haedo Barber" class="brand-logo brand-logo-admin" width="800" height="298">
+          <img src="../assets/img/logo-turnero.svg?v=1" alt="<?= e(sitio_nombre()) ?>" class="brand-logo brand-logo-admin" width="800" height="298">
         </div>
 
     <nav class="admin-menu">
@@ -168,7 +168,7 @@ try {
         </div>
 
         <div class="admin-welcome-image admin-welcome-logo" aria-hidden="true">
-          <img src="../assets/img/logo-haedobarber.png?v=2" alt="" class="brand-logo" width="800" height="298">
+          <img src="../assets/img/logo-turnero.svg?v=1" alt="" class="brand-logo" width="800" height="298">
         </div>
       </section>
 

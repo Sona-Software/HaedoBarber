@@ -112,7 +112,7 @@ function badgeEstadoUsuario($estado) {
     <meta name="viewport"
           content="width=device-width, initial-scale=1.0">
 
-    <title>Mi cuenta | Haedo Barber</title>
+    <title>Mi cuenta | <?= e(sitio_nombre()) ?></title>
 
     <link rel="icon" type="image/png" href="../assets/img/favicon.png?v=2">
   <link rel="apple-touch-icon" href="../assets/img/apple-touch-icon.png?v=2">
@@ -138,7 +138,7 @@ function badgeEstadoUsuario($estado) {
         <div>
 
             <div class="admin-brand">
-                <img src="../assets/img/logo-haedobarber.png?v=2" alt="Haedo Barber" class="brand-logo brand-logo-admin" width="800" height="298">
+                <img src="../assets/img/logo-turnero.svg?v=1" alt="<?= e(sitio_nombre()) ?>" class="brand-logo brand-logo-admin" width="800" height="298">
             </div>
 
             <nav class="admin-menu">

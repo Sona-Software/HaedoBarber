@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 298" role="img" aria-label="Turnero">
+  <g fill="none" stroke="#C9A84C" stroke-width="14" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="92" y="78" width="142" height="142" rx="22"/>
+    <path d="M92 124h142M130 58v36M196 58v36"/>
+    <path d="M136 176l24 24 44-52"/>
+  </g>
+  <text x="270" y="190" font-family="Bebas Neue, Impact, Arial Narrow, sans-serif" font-size="128" letter-spacing="6" fill="#F5F0E6">TURNERO</text>
+</svg>

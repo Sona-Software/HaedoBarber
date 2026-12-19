@@ -1,4 +1,4 @@
-# Haedo Barber
+# Turnero
 
 Aplicación web de turnos para barbería, desarrollada en PHP y MySQL. Este repositorio contiene el sitio público, panel de administración, gestión de usuarios, sedes, barberos, servicios, turnos y mensajes.
 
@@ -15,10 +15,10 @@ Aplicación web de turnos para barbería, desarrollada en PHP y MySQL. Este repo
 
 ## Desarrollo local con XAMPP
 
-1. Ubicá el proyecto en `C:\xampp\htdocs\HaedoBarber`.
-2. Creá una base MySQL vacía llamada `haedobarber_db` y, sólo para una instalación nueva, importá `database/schema.sql`.
-3. Copiá `.env.example` como `.env` y configurá `DB_HOST`, `DB_NAME`, `DB_USER`, `DB_PASS` y los datos SMTP reales. La base por defecto es `haedobarber_db`.
-4. Encendé Apache y MySQL; abrí `http://localhost/HaedoBarber/`.
+1. Ubicá el proyecto en `C:\xampp\htdocs\Turnero`.
+2. Creá una base MySQL vacía llamada `turnero_db` y, sólo para una instalación nueva, importá `database/schema.sql`.
+3. Copiá `.env.example` como `.env` y configurá `DB_HOST`, `DB_NAME`, `DB_USER`, `DB_PASS` y los datos SMTP reales. La base por defecto es `turnero_db`.
+4. Encendé Apache y MySQL; abrí `http://localhost/Turnero/`.
 
 El `.htaccess` desactiva índices de directorio y bloquea archivos ocultos y carpetas internas si Apache tiene `AllowOverride` habilitado. Los datos reales de contacto, redes sociales y ubicación deben configurarse antes de publicar; no se deben reutilizar automáticamente los enlaces del negocio anterior.
 
@@ -48,7 +48,7 @@ Hasta que haya sedes, barberos y servicios cargados, el sitio muestra estados va
 
 ## Mantenimiento de seguridad
 
-- **Actualizar PHP**: en octubre de 2026 se publicaron parches críticos (CVE-2026-109618 y CVE-2026-109619, RCE en PHP < 8.2.35 / 8.3.36 / 8.4.27 / 8.5.12; ver php.net/ChangeLog-8.php). XAMPP no trae aún un instalador con esas versiones: hay que reemplazar la carpeta `C:\xampp\php` por el zip Thread Safe x64 de windows.php.net/download (conservando `php.ini` y verificando el SHA256), siempre con copia previa de `htdocs`, `php.ini`, `apache\conf` y un dump de la base (`mysqldump -u root haedobarber_db > backup.sql`).
+- **Actualizar PHP**: en octubre de 2026 se publicaron parches críticos (CVE-2026-109618 y CVE-2026-109619, RCE en PHP < 8.2.35 / 8.3.36 / 8.4.27 / 8.5.12; ver php.net/ChangeLog-8.php). XAMPP no trae aún un instalador con esas versiones: hay que reemplazar la carpeta `C:\xampp\php` por el zip Thread Safe x64 de windows.php.net/download (conservando `php.ini` y verificando el SHA256), siempre con copia previa de `htdocs`, `php.ini`, `apache\conf` y un dump de la base (`mysqldump -u root turnero_db > backup.sql`).
 - **Revisar versiones**: `C:\xampp\php\php.exe -v`, `C:\xampp\apache\bin\httpd.exe -v`, `C:\xampp\mysql\bin\mysql.exe --version`, `C:\xampp\phpMyAdmin\README` (versión) y `const VERSION` en `libs/PHPMailer/PHPMailer.php`.
 - **Actualizar PHPMailer**: bajar la release oficial desde github.com/PHPMailer/PHPMailer/releases y reemplazar sólo `Exception.php`, `PHPMailer.php` y `SMTP.php` en `libs/PHPMailer/`.
 - **Apache / phpMyAdmin**: seguir httpd.apache.org/security y phpmyadmin.net/security; phpMyAdmin debe quedar accesible sólo desde `localhost` (`Require local`, como viene en XAMPP).

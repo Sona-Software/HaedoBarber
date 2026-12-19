@@ -102,7 +102,7 @@ function register($conn) {
         // El email duplicado se informa con un mensaje genérico (ver registro.php).
         $error = $e->getCode() === '23000' ? 'registro_fallido' : 'db_error';
         if ($error === 'db_error') {
-            error_log('Haedo Barber: error al registrar: ' . $e->getMessage());
+            error_log('Turnero: error al registrar: ' . $e->getMessage());
         }
         header("Location: ../public/registro.php?error=" . $error);
         exit;
@@ -179,7 +179,7 @@ function completar_login($conn, $usuario, $recordar) {
             recordar_borrar_cookies();
         }
     } catch (PDOException $e) {
-        error_log("Haedo Barber: recordarme no disponible (¿falta migrations_002_security.sql?): " . $e->getMessage());
+        error_log("Turnero: recordarme no disponible (¿falta migrations_002_security.sql?): " . $e->getMessage());
     }
 
     if ($usuario["rol"] === "admin") {
@@ -196,7 +196,7 @@ function logout($conn) {
     try {
         recordar_revocar_actual($conn);
     } catch (PDOException $e) {
-        error_log("Haedo Barber: no se pudo revocar recordarme: " . $e->getMessage());
+        error_log("Turnero: no se pudo revocar recordarme: " . $e->getMessage());
     }
 
     recordar_borrar_cookies();

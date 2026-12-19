@@ -16,11 +16,11 @@ function contacto_wa(string $texto): string
 
 $direccion = trim((string) preg_replace('/,?\s*Provincia de Buenos Aires\s*$/iu', '', sitio_direccion()));
 $direccionUrl = $direccion === '' ? '' : 'https://www.google.com/maps/search/?api=1&query=' . rawurlencode($direccion);
-$waPrincipal = contacto_wa('Hola Haedo Barber, quería consultar por un turno');
+$waPrincipal = contacto_wa('Hola ' . sitio_nombre() . ', quería consultar por un turno');
 $waChips = [
-    ['Consultar por un turno', 'bi-calendar-check', 'Hola Haedo Barber, quería consultar por un turno'],
-    ['Consultar por un servicio', 'bi-scissors', 'Hola Haedo Barber, quería consultar por un servicio'],
-    ['Consultar precios', 'bi-tag', 'Hola Haedo Barber, quería consultar los precios'],
+    ['Consultar por un turno', 'bi-calendar-check', 'Hola ' . sitio_nombre() . ', quería consultar por un turno'],
+    ['Consultar por un servicio', 'bi-scissors', 'Hola ' . sitio_nombre() . ', quería consultar por un servicio'],
+    ['Consultar precios', 'bi-tag', 'Hola ' . sitio_nombre() . ', quería consultar los precios'],
 ];
 $sedes = [];
 try {
@@ -44,7 +44,7 @@ try {
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="format-detection" content="telephone=no">
-  <title>Contacto | Haedo Barber</title>
+  <title>Contacto | <?= e(sitio_nombre()) ?></title>
   <link rel="icon" type="image/png" href="assets/img/favicon.png?v=2">
   <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png?v=2">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
@@ -58,7 +58,7 @@ try {
 <nav class="navbar navbar-expand-lg navbar-dark fixed-top scrolled" id="mainNav">
   <div class="container">
     <a class="navbar-brand" href="index.php">
-      <img src="assets/img/logo-haedobarber.png?v=2" alt="Haedo Barber" class="brand-logo" width="800" height="298">
+      <img src="assets/img/logo-turnero.svg?v=1" alt="<?= e(sitio_nombre()) ?>" class="brand-logo" width="800" height="298">
     </a>
 
     <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navbarMenu">
@@ -243,7 +243,7 @@ try {
             <i class="bi bi-tiktok" aria-hidden="true"></i>
             <div>
               <span class="hb-c-label">TikTok</span>
-              <a class="hb-c-val" href="<?php echo sitio_h(sitio_tiktok_url()); ?>" target="_blank" rel="noopener noreferrer">@haedobarber</a>
+              <a class="hb-c-val" href="<?php echo sitio_h(sitio_tiktok_url()); ?>" target="_blank" rel="noopener noreferrer">TikTok</a>
             </div>
           </li>
           <?php endif; ?>
@@ -255,7 +255,7 @@ try {
             src="<?php echo sitio_h(sitio_mapa_url()); ?>"
             width="600" height="450"
             allowfullscreen loading="lazy" referrerpolicy="no-referrer-when-downgrade"
-            title="Mapa con la ubicación de Haedo Barber en Las Bases 199, Haedo"></iframe>
+            title="Mapa con la ubicación de <?= e(sitio_nombre()) ?>"></iframe>
         </div>
         <?php endif; ?>
 

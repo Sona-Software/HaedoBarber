@@ -1,6 +1,6 @@
 -- Migración 004: "recordarme" con varios dispositivos por usuario.
 -- Ejecutar UNA vez sobre la base existente:
---   mysql -u root -p haedobarber_db < database/migrations_004_remember_tokens.sql
+--   mysql -u root -p turnero_db < database/migrations_004_remember_tokens.sql
 -- Es idempotente. (Si no se corre, la app crea la tabla sola en el primer uso.)
 
 CREATE TABLE IF NOT EXISTS remember_tokens (

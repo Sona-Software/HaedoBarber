@@ -3,7 +3,7 @@
 require_once __DIR__ . '/env.php';
 
 $host = $_ENV['DB_HOST'] ?? 'localhost';
-$dbname = $_ENV['DB_NAME'] ?? 'haedobarber_db';
+$dbname = $_ENV['DB_NAME'] ?? 'turnero_db';
 $user = $_ENV['DB_USER'] ?? 'root';
 $password = $_ENV['DB_PASS'] ?? '';
 
@@ -18,7 +18,7 @@ try {
     date_default_timezone_set('America/Argentina/Buenos_Aires');
     $conn->exec("SET time_zone = '-03:00'");
 } catch (PDOException $e) {
-    error_log('Haedo Barber: no se pudo conectar a MySQL: ' . $e->getMessage());
+    error_log('Turnero: no se pudo conectar a MySQL: ' . $e->getMessage());
     http_response_code(500);
     exit('No se pudo conectar con la base de datos. Revisá la configuración del servidor.');
 }

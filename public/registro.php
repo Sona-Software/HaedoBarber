@@ -9,7 +9,7 @@ $error = $_GET['error'] ?? '';
   <meta charset="UTF-8">
   <meta name="format-detection" content="telephone=no">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Registrarse | Haedo Barber</title>
+  <title>Registrarse | <?= e(sitio_nombre()) ?></title>
   <link rel="icon" type="image/png" href="assets/img/favicon.png?v=2">
   <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png?v=2">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
@@ -22,7 +22,7 @@ $error = $_GET['error'] ?? '';
   <nav class="navbar navbar-dark fixed-top py-3">
     <div class="container">
       <a class="navbar-brand" href="index.php">
-        <img src="assets/img/logo-haedobarber.png?v=2" alt="Haedo Barber" class="brand-logo" width="800" height="298">
+        <img src="assets/img/logo-turnero.svg?v=1" alt="<?= e(sitio_nombre()) ?>" class="brand-logo" width="800" height="298">
       </a>
       <a href="index.php" class="btn btn-outline-gold btn-sm">← Volver al inicio</a>
     </div>

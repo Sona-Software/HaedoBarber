@@ -83,7 +83,7 @@ if ($accion === "cancelar_usuario") {
         if ($conn->inTransaction()) {
             $conn->rollBack();
         }
-        error_log("Haedo Barber: error cancelando turno: " . $e->getMessage());
+        error_log("Turnero: error cancelando turno: " . $e->getMessage());
         header("Location: $panel?error=db_error");
         exit;
     }
@@ -237,7 +237,7 @@ if ($accion === "crear") {
         if (isset($e->errorInfo[1]) && (int) $e->errorInfo[1] === 1062) {
             $volver("horario_ocupado");
         }
-        error_log("Haedo Barber: error creando turno: " . $e->getMessage());
+        error_log("Turnero: error creando turno: " . $e->getMessage());
         $volver("db_error");
     }
 
@@ -279,7 +279,7 @@ if ($accion === "crear") {
             }
         }
     } catch (\Throwable $e) {
-        error_log("Haedo Barber: error enviando confirmación: " . $e->getMessage());
+        error_log("Turnero: error enviando confirmación: " . $e->getMessage());
     }
 
     $resultado = $requiereConfirmacion === 1 ? "turno_pendiente" : "turno_confirmado";

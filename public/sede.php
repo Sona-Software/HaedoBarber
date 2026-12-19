@@ -114,7 +114,7 @@ try {
   <meta name="viewport"
         content="width=device-width, initial-scale=1.0">
 
-  <title><?php echo htmlspecialchars($sede["nombre"]); ?> | Haedo Barber</title>
+  <title><?php echo htmlspecialchars($sede["nombre"]); ?> | <?= e(sitio_nombre()) ?></title>
 
   <link rel="icon" type="image/png" href="assets/img/favicon.png?v=2">
   <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png?v=2">
@@ -133,7 +133,7 @@ try {
 <nav class="navbar navbar-expand-lg navbar-dark fixed-top scrolled" id="mainNav">
   <div class="container">
     <a class="navbar-brand" href="index.php">
-      <img src="assets/img/logo-haedobarber.png?v=2" alt="Haedo Barber" class="brand-logo" width="800" height="298">
+      <img src="assets/img/logo-turnero.svg?v=1" alt="<?= e(sitio_nombre()) ?>" class="brand-logo" width="800" height="298">
     </a>
 
     <button class="navbar-toggler border-0"
@@ -261,7 +261,7 @@ try {
     </div>
 
     <p class="section-eyebrow mb-2">
-      Haedo Barber
+      <?= e(sitio_nombre()) ?>
     </p>
 
     <h1 class="section-title mb-0">

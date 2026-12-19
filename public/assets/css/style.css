@@ -1,5 +1,5 @@
 /* ============================================================
-   HAEDO BARBER SHOP | Estilos principales
+   TURNERO | Estilos principales
    Paleta: Negro #0A0A0A · Dorado #C9A84C · Rojo #8B1A1A
    Tipografía: Bebas Neue (display) · Montserrat (cuerpo)
    ============================================================ */
@@ -161,7 +161,7 @@ h1, h2, h3, h4, h5, h6 { overflow-wrap: break-word; }
   border-bottom-color: var(--border);
   box-shadow: 0 4px 32px rgba(0,0,0,0.5);
 }
-/* Logo Haedo Barber (PNG con transparencia, 800x298) */
+/* Logo Turnero (PNG con transparencia, 800x298) */
 .brand-logo {
   display: block;
   height: 44px;

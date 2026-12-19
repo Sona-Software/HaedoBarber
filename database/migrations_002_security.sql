@@ -1,5 +1,5 @@
 -- Migración 002: seguridad (fuerza bruta + "recordarme" con selector/validator).
--- Ejecutar UNA vez sobre la base existente (haedobarber_db):
+-- Ejecutar UNA vez sobre la base existente (turnero_db):
 --   mysql -u root -p <nombre_base> < database/migrations_002_security.sql
 -- Es idempotente: se puede volver a correr sin romper nada.
 
@@ -42,7 +42,7 @@ SET remember_selector = NULL, remember_token_hash = NULL, remember_token_expira 
 --    (sólo si no tienen turnos asociados; si tienen, borrarlas/cambiarles la clave a mano).
 DELETE u FROM usuarios u
 LEFT JOIN turnos t ON t.usuario_id = u.id
-WHERE u.email IN ('admin@haedobarber.test', 'usuario@haedobarber.test')
+WHERE u.email IN ('admin@turnero.test', 'usuario@turnero.test')
   AND t.id IS NULL;
 
 -- Luego creá tu administrador real desde la consola:
