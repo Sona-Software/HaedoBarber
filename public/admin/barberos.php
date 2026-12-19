@@ -122,6 +122,16 @@ function obtenerRutaFoto($foto) {
           <i class="bi bi-scissors"></i>
           Servicios
         </a>
+        <a href="categorias.php" class="admin-menu-link">
+          <i class="bi bi-tags"></i>
+          Categorías
+        </a>
+
+        <a href="solicitudes.php" class="admin-menu-link">
+          <i class="bi bi-chat-dots"></i>
+          Solicitudes
+        </a>
+
 
         <a href="barberos.php"
            class="admin-menu-link active">
@@ -401,6 +411,11 @@ function obtenerRutaFoto($foto) {
                           data-bs-target="#editarBarberoModal<?php echo $barbero["id"]; ?>">
                     Editar
                   </button>
+
+                  <a href="agenda_profesional.php?id=<?php echo (int) $barbero["id"]; ?>"
+                     class="btn btn-outline-gold btn-sm">
+                    Servicios y horarios
+                  </a>
 
                   <button type="button"
                           class="btn admin-btn-danger"

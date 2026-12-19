@@ -3460,3 +3460,28 @@ a.hb-stat-canasta.has-items strong { color: var(--gold); }
 .hb-canasta-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .hb-canasta-actions form { margin: 0; }
 /* [HB-TURNOS2-END] */
+
+/* [HB-RESERVA-START] Flujo de reserva por pasos (public/user/reservar_turno.php) */
+.hb-reserva-paso { margin-bottom: 28px; }
+.hb-reserva-titulo { font-family: var(--font-body); font-size: 14px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; color: var(--cream); margin: 0 0 12px; display: flex; align-items: center; gap: 10px; }
+.hb-reserva-num { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border: 1px solid var(--gold); color: var(--gold); font-size: 13px; border-radius: 50%; }
+.hb-reserva-opciones { display: grid; grid-template-columns: 1fr; gap: 10px; }
+.hb-reserva-opcion { display: flex; flex-direction: column; justify-content: center; gap: 2px; min-height: var(--tap); padding: 12px 16px; background: var(--bg3); border: 1px solid var(--border); color: var(--cream); text-decoration: none; transition: border-color var(--transition), background var(--transition); }
+.hb-reserva-opcion strong { font-weight: 600; font-size: 15px; }
+.hb-reserva-opcion span { color: var(--muted); font-size: 13px; }
+.hb-reserva-opcion:hover, .hb-reserva-opcion:focus-visible { border-color: var(--gold); color: var(--cream); }
+.hb-reserva-opcion.activa { border-color: var(--gold); background: var(--gold-muted); }
+.hb-reserva-fecha { display: flex; flex-direction: column; gap: 10px; max-width: 420px; }
+.hb-reserva-fecha .form-control { min-height: var(--tap); }
+.hb-reserva-btn { min-height: var(--tap); display: inline-flex; align-items: center; justify-content: center; }
+.hb-reserva-horas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+@media (min-width: 576px) {
+  .hb-reserva-opciones { grid-template-columns: repeat(2, 1fr); }
+  .hb-reserva-fecha { flex-direction: row; }
+  .hb-reserva-horas { grid-template-columns: repeat(4, 1fr); }
+}
+@media (min-width: 992px) {
+  .hb-reserva-opciones { grid-template-columns: repeat(3, 1fr); }
+  .hb-reserva-horas { grid-template-columns: repeat(6, 1fr); }
+}
+/* [HB-RESERVA-END] */

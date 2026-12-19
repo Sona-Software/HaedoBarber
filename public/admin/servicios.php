@@ -12,6 +12,7 @@ if ($_SESSION["usuario_rol"] !== "admin") {
 }
 
 require_once '../../config/database.php';
+require_once '../../config/agenda_helper.php';
 
 $nombreAdmin = $_SESSION["usuario_nombre"];
 $emailAdmin = $_SESSION["usuario_email"];
@@ -20,19 +21,23 @@ $error = $_GET["error"] ?? "";
 
 try {
 
-    $sqlActivos = "SELECT *
-               FROM servicios
-               WHERE activo = 1
-               ORDER BY nombre ASC";
+    $categoriasActivas = categorias_listar($conn, true);
+
+    $sqlActivos = "SELECT s.*, c.nombre AS categoria_nombre
+               FROM servicios s
+               LEFT JOIN categorias c ON c.id = s.categoria_id
+               WHERE s.activo = 1
+               ORDER BY c.orden ASC, c.nombre ASC, s.nombre ASC";
 
     $stmtActivos = $conn->prepare($sqlActivos);
     $stmtActivos->execute();
     $serviciosActivos = $stmtActivos->fetchAll(PDO::FETCH_ASSOC);
 
-    $sqlInactivos = "SELECT *
-                    FROM servicios
-                    WHERE activo = 0
-                    ORDER BY nombre ASC";
+    $sqlInactivos = "SELECT s.*, c.nombre AS categoria_nombre
+                    FROM servicios s
+                    LEFT JOIN categorias c ON c.id = s.categoria_id
+                    WHERE s.activo = 0
+                    ORDER BY s.nombre ASC";
 
     $stmtInactivos = $conn->prepare($sqlInactivos);
     $stmtInactivos->execute();
@@ -40,7 +45,86 @@ try {
 
 } catch (PDOException $e) {
     $servicios = [];
+    $categoriasActivas = [];
     $errorDB = true;
+}
+
+$erroresServicio = [
+    "campos_vacios" => "Completá los campos obligatorios.",
+    "datos_invalidos" => "Datos inválidos: revisá precio, duración (1 a 600), intervalo (5 a 240, múltiplo de 5) y largos.",
+    "categoria_invalida" => "Elegí una categoría activa.",
+    "db_error" => "No se pudo guardar por un error de base de datos.",
+];
+
+/** Campos de categoría, modo, precio, paso y seña (compartidos por crear y editar). */
+function servicio_campos_extra(array $s, array $categorias): void
+{
+    $catId = (int) ($s["categoria_id"] ?? 0);
+    $modo = $s["modo_reserva"] ?? "directa";
+    $tipo = $s["precio_tipo"] ?? "fijo";
+    ?>
+    <div class="row g-3 mb-3">
+      <div class="col-md-6">
+        <label class="form-label">Categoría</label>
+        <select name="categoria_id" class="form-select" required>
+          <?php if (!in_array($catId, array_map("intval", array_column($categorias, "id")), true)): ?>
+            <option value="" selected>Elegí una categoría…</option>
+          <?php endif; ?>
+          <?php foreach ($categorias as $c): ?>
+            <option value="<?= (int) $c["id"] ?>" <?= $catId === (int) $c["id"] ? "selected" : "" ?>><?= e($c["nombre"]) ?></option>
+          <?php endforeach; ?>
+        </select>
+      </div>
+      <div class="col-md-6">
+        <label class="form-label">Modo de reserva</label>
+        <select name="modo_reserva" class="form-select">
+          <option value="directa" <?= $modo === "directa" ? "selected" : "" ?>>Directa (se confirma sola)</option>
+          <option value="solicitud" <?= $modo === "solicitud" ? "selected" : "" ?>>Por solicitud (la aprueba el local)</option>
+        </select>
+      </div>
+      <div class="col-md-6">
+        <label class="form-label">Tipo de precio</label>
+        <select name="precio_tipo" class="form-select">
+          <option value="fijo" <?= $tipo === "fijo" ? "selected" : "" ?>>Fijo</option>
+          <option value="desde" <?= $tipo === "desde" ? "selected" : "" ?>>Desde</option>
+          <option value="consultar" <?= $tipo === "consultar" ? "selected" : "" ?>>A consultar (no requiere precio)</option>
+        </select>
+      </div>
+      <div class="col-md-6">
+        <label class="form-label">Precio</label>
+        <input type="number" name="precio" class="form-control" min="0" step="1"
+               value="<?= isset($s["precio"]) ? e($s["precio"]) : "" ?>">
+      </div>
+      <div class="col-md-6">
+        <label class="form-label">Intervalo de turnos (min, opcional)</label>
+        <input type="number" name="paso_min" class="form-control" min="5" max="240" step="5"
+               value="<?= isset($s["paso_min"]) ? e($s["paso_min"]) : "" ?>" placeholder="Por defecto del local">
+      </div>
+      <div class="col-md-6">
+        <label class="form-label">Nota de seña (opcional)</label>
+        <input type="text" name="sena_nota" class="form-control" maxlength="255"
+               value="<?= isset($s["sena_nota"]) ? e($s["sena_nota"]) : "" ?>">
+      </div>
+    </div>
+    <?php
+}
+
+/** Badges de modo y de tipo de precio para la tabla. */
+function servicio_badges(array $s): void
+{
+    $solicitud = ($s["modo_reserva"] ?? "directa") === "solicitud";
+    ?>
+    <span class="admin-badge-<?= $solicitud ? "inactive" : "active" ?>"><?= $solicitud ? "Solicitud" : "Directa" ?></span>
+    <?php
+}
+
+function servicio_precio_texto(array $s): string
+{
+    $tipo = $s["precio_tipo"] ?? "fijo";
+    if ($tipo === "consultar") {
+        return "A consultar";
+    }
+    return ($tipo === "desde" ? "Desde " : "") . "$" . number_format((float) $s["precio"], 0, ",", ".");
 }
 ?>
 
@@ -104,6 +188,17 @@ try {
           <i class="bi bi-scissors"></i>
           Servicios
         </a>
+
+        <a href="categorias.php"
+           class="admin-menu-link">
+          <i class="bi bi-tags"></i>
+          Categorías
+        </a>
+        <a href="solicitudes.php" class="admin-menu-link">
+          <i class="bi bi-chat-dots"></i>
+          Solicitudes
+        </a>
+
 
         <a href="barberos.php"
            class="admin-menu-link">
@@ -212,6 +307,14 @@ try {
             </div>
         <?php endif; ?>
 
+        <?php if ($error !== "" && isset($erroresServicio[$error])): ?>
+            <div class="alert mb-4"
+                style="background:#2a1010;border:1px solid #7a2a2a;color:#e8a0a0;border-radius:2px">
+                <i class="bi bi-exclamation-triangle me-2"></i>
+                <?= e($erroresServicio[$error]) ?>
+            </div>
+        <?php endif; ?>
+
         <?php if ($success === "reactivado"): ?>
             <div class="alert mb-4"
                 style="background:#0d2418;border:1px solid #2a6644;color:#7ecba1;border-radius:2px">
@@ -244,9 +347,11 @@ try {
             <thead>
               <tr>
                 <th>Servicio</th>
+                <th>Categoría</th>
                 <th>Descripción</th>
                 <th>Precio</th>
                 <th>Duración</th>
+                <th>Modo</th>
                 <th>Estado</th>
                 <th>Acciones</th>
               </tr>
@@ -263,15 +368,24 @@ try {
                 </td>
 
                 <td>
+                  <?= e($servicio["categoria_nombre"] ?? "") ?>
+                </td>
+
+                <td>
                   <?php echo htmlspecialchars($servicio["descripcion"] ?? ""); ?>
                 </td>
 
                 <td>
-                  $<?php echo number_format($servicio["precio"], 0, ",", "."); ?>
+                  <?= e(servicio_precio_texto($servicio)) ?>
+                  <span class="admin-badge-inactive"><?= e($servicio["precio_tipo"]) ?></span>
                 </td>
 
                 <td>
                   <?php echo htmlspecialchars($servicio["duracion_min"]); ?> min
+                </td>
+
+                <td>
+                  <?php servicio_badges($servicio); ?>
                 </td>
 
                 <td>
@@ -363,19 +477,7 @@ try {
                                 rows="4"><?php echo htmlspecialchars($servicio["descripcion"] ?? ""); ?></textarea>
                     </div>
 
-                    <div class="mb-3">
-                        <label class="form-label">
-                        Precio
-                        </label>
-
-                        <input type="number"
-                            name="precio"
-                            class="form-control"
-                            value="<?php echo htmlspecialchars($servicio["precio"]); ?>"
-                            min="0"
-                            step="100"
-                            required>
-                    </div>
+                    <?php servicio_campos_extra($servicio, $categoriasActivas); ?>
 
                     <div class="mb-3">
                         <label class="form-label">
@@ -386,8 +488,9 @@ try {
                             name="duracion_min"
                             class="form-control"
                             value="<?php echo htmlspecialchars($servicio["duracion_min"]); ?>"
-                            min="15"
-                            step="15"
+                            min="1"
+                            max="600"
+                            step="1"
                             required>
                     </div>
               </div>
@@ -515,9 +618,11 @@ try {
           <thead>
             <tr>
               <th>Servicio</th>
+              <th>Categoría</th>
               <th>Descripción</th>
               <th>Precio</th>
               <th>Duración</th>
+              <th>Modo</th>
               <th>Estado</th>
               <th>Acciones</th>
             </tr>
@@ -527,9 +632,11 @@ try {
             <?php foreach ($serviciosInactivos as $servicio): ?>
               <tr>
                 <td><?php echo htmlspecialchars($servicio["nombre"]); ?></td>
+                <td><?= e($servicio["categoria_nombre"] ?? "") ?></td>
                 <td><?php echo htmlspecialchars($servicio["descripcion"] ?? ""); ?></td>
-                <td>$<?php echo number_format($servicio["precio"], 0, ",", "."); ?></td>
+                <td><?= e(servicio_precio_texto($servicio)) ?> <span class="admin-badge-inactive"><?= e($servicio["precio_tipo"]) ?></span></td>
                 <td><?php echo htmlspecialchars($servicio["duracion_min"]); ?> min</td>
+                <td><?php servicio_badges($servicio); ?></td>
                 <td>
                   <span class="admin-badge-inactive">Inactivo</span>
                 </td>
@@ -622,18 +729,7 @@ try {
                       rows="4"></textarea>
           </div>
 
-          <div class="mb-3">
-            <label class="form-label">
-              Precio
-            </label>
-
-            <input type="number"
-                   name="precio"
-                   class="form-control"
-                   min="0"
-                   step="100"
-                   required>
-          </div>
+          <?php servicio_campos_extra([], $categoriasActivas); ?>
 
           <div class="mb-3">
             <label class="form-label">
@@ -643,25 +739,14 @@ try {
             <input type="number"
                   name="duracion_min"
                   class="form-control"
-                  min="15"
-                  step="15"
+                  min="1"
+                  max="600"
+                  step="1"
                   value="30"
                   required>
           </div>
 
-          <div class="form-check mt-3">
-            <input class="form-check-input"
-                   type="checkbox"
-                   name="activo"
-                   id="crearServicioActivo"
-                   checked>
-
-            <label class="form-check-label"
-                   for="crearServicioActivo">
-              Servicio activo
-            </label>
-          </div>
-
+          
         </div>
 
         <div class="modal-footer">

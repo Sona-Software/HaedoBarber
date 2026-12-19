@@ -101,6 +101,16 @@ try {
           <i class="bi bi-scissors"></i>
           Servicios
         </a>
+        <a href="categorias.php" class="admin-menu-link">
+          <i class="bi bi-tags"></i>
+          Categorías
+        </a>
+
+        <a href="solicitudes.php" class="admin-menu-link">
+          <i class="bi bi-chat-dots"></i>
+          Solicitudes
+        </a>
+
 
         <a href="barberos.php" class="admin-menu-link">
           <i class="bi bi-person-badge"></i>
