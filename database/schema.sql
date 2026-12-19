@@ -6,12 +6,17 @@ USE turnero_db;
 
 SET FOREIGN_KEY_CHECKS = 0;
 
+DROP TABLE IF EXISTS solicitudes;
+DROP TABLE IF EXISTS bloqueos_profesional;
+DROP TABLE IF EXISTS horarios_profesional;
+DROP TABLE IF EXISTS servicio_profesional;
 DROP TABLE IF EXISTS turnos_intentos;
 DROP TABLE IF EXISTS turnos;
 DROP TABLE IF EXISTS barbero_fotos;
 DROP TABLE IF EXISTS sede_galeria;
 DROP TABLE IF EXISTS barberos;
 DROP TABLE IF EXISTS servicios;
+DROP TABLE IF EXISTS categorias;
 DROP TABLE IF EXISTS sedes;
 DROP TABLE IF EXISTS contactos;
 DROP TABLE IF EXISTS intentos_acceso;
@@ -108,13 +113,38 @@ CREATE TABLE barbero_fotos (
         ON DELETE CASCADE
 );
 
+CREATE TABLE categorias (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    nombre VARCHAR(80) NOT NULL,
+    orden INT NOT NULL DEFAULT 0,
+    activo TINYINT(1) NOT NULL DEFAULT 1
+);
+
+INSERT INTO categorias (nombre, orden, activo) VALUES ('General', 0, 1);
+
 CREATE TABLE servicios (
     id INT AUTO_INCREMENT PRIMARY KEY,
+    categoria_id INT NOT NULL,
     nombre VARCHAR(100) NOT NULL,
     descripcion TEXT,
     precio DECIMAL(10,2) NOT NULL,
     duracion_min INT NOT NULL DEFAULT 30,
-    activo TINYINT(1) NOT NULL DEFAULT 1
+    activo TINYINT(1) NOT NULL DEFAULT 1,
+    modo_reserva ENUM('directa','solicitud') NOT NULL DEFAULT 'directa',
+    precio_tipo ENUM('fijo','desde','consultar') NOT NULL DEFAULT 'fijo',
+    paso_min INT NULL,
+    sena_nota VARCHAR(255) NULL,
+    CONSTRAINT fk_servicios_categoria
+        FOREIGN KEY (categoria_id) REFERENCES categorias(id)
+);
+
+-- Quién hace qué
+CREATE TABLE servicio_profesional (
+    servicio_id INT NOT NULL,
+    barbero_id INT NOT NULL,
+    PRIMARY KEY (servicio_id, barbero_id),
+    CONSTRAINT fk_sp_servicio FOREIGN KEY (servicio_id) REFERENCES servicios(id) ON DELETE CASCADE,
+    CONSTRAINT fk_sp_barbero FOREIGN KEY (barbero_id) REFERENCES barberos(id) ON DELETE CASCADE
 );
 
 CREATE TABLE turnos (
@@ -168,6 +198,44 @@ CREATE TABLE turnos_intentos (
     creado_en DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     INDEX idx_intentos_ip (ip, accion, creado_en),
     INDEX idx_intentos_usuario (usuario_id, accion, creado_en)
+);
+
+-- Horarios por profesional (dia_semana ISO 1 = lunes ... 7 = domingo)
+CREATE TABLE horarios_profesional (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    barbero_id INT NOT NULL,
+    dia_semana TINYINT NOT NULL,
+    inicio TIME NOT NULL,
+    fin TIME NOT NULL,
+    INDEX idx_hp_barbero (barbero_id, dia_semana),
+    CONSTRAINT fk_hp_barbero FOREIGN KEY (barbero_id) REFERENCES barberos(id) ON DELETE CASCADE
+);
+
+-- Francos / bloqueos por fechas
+CREATE TABLE bloqueos_profesional (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    barbero_id INT NOT NULL,
+    fecha_desde DATE NOT NULL,
+    fecha_hasta DATE NOT NULL,
+    motivo VARCHAR(120) NULL,
+    INDEX idx_bp_barbero (barbero_id, fecha_desde, fecha_hasta),
+    CONSTRAINT fk_bp_barbero FOREIGN KEY (barbero_id) REFERENCES barberos(id) ON DELETE CASCADE
+);
+
+-- Solicitudes (servicios que se piden y se coordinan por WhatsApp)
+CREATE TABLE solicitudes (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    servicio_id INT NOT NULL,
+    nombre VARCHAR(80) NOT NULL,
+    telefono VARCHAR(20) NOT NULL,
+    mensaje TEXT NULL,
+    preferencia VARCHAR(120) NULL,
+    estado ENUM('nueva','contactada','agendada','descartada') NOT NULL DEFAULT 'nueva',
+    ip VARCHAR(45) NOT NULL,
+    creado_en DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_sol_estado (estado, creado_en),
+    INDEX idx_sol_ip (ip, creado_en),
+    CONSTRAINT fk_sol_servicio FOREIGN KEY (servicio_id) REFERENCES servicios(id)
 );
 
 -- Instalación vacía: sin usuarios, sedes, barberos ni servicios. Ver README (primer uso).
