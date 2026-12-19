@@ -1,6 +1,6 @@
 # Motor genérico de turnos para negocios de servicios — diseño
 
-Fecha: 2026-12-19. Estado: borrador para aprobación.
+Fecha: 2026-12-19. Estado: aprobado. Etapa 1 implementada (ver plan en docs/superpowers/plans/); etapas 2 a 4 pendientes.
 
 ## Intención y por qué
 

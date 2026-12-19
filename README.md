@@ -46,6 +46,31 @@ Hasta que haya sedes, barberos y servicios cargados, el sitio muestra estados va
 - **Migraciones**: en una base existente correr `database/migrations_002_security.sql` (crea `intentos_acceso`, agrega `usuarios.remember_selector`, invalida tokens viejos y borra las cuentas de prueba `*.test` sin turnos).
 - Si el sitio está detrás de un proxy/balanceador que termina HTTPS, definir `TRUST_PROXY=1` en `.env` para respetar `X-Forwarded-Proto` / `X-Forwarded-For`.
 
+## Motor multirubro (etapa 1)
+
+El motor sirve a locales con varios rubros y profesionales (peluquería, barbería, tatuajes, estética, etc.).
+
+- **Categorías** (`Admin > Categorías`): agrupan los servicios. Una categoría con servicios activos no se puede desactivar.
+- **Servicios** (`Admin > Servicios`): cada uno tiene categoría, modo de reserva (`directa` o `solicitud`), tipo de precio (`fijo`, `desde`, `consultar`), duración (hasta 600 min), paso de grilla opcional y nota de seña.
+- **Quién hace qué** (`Admin > Barberos > Servicios y horarios`): un servicio solo se ofrece con los profesionales que lo hacen. Un servicio sin profesionales no aparece al reservar.
+- **Horarios por profesional**: sin franjas propias usa el horario del local; con franjas propias, los días sin franja no trabaja. Los **francos** bloquean fechas; si ya había turnos esos días, se avisa pero no se cancelan solos.
+- **Reserva**: categoría, servicio, sede (si hay más de una), profesional o "Cualquiera disponible", día y hora. Las reglas anti-abuso se mantienen.
+- **Solicitudes** (`Admin > Solicitudes`): los servicios en modo `solicitud` (tatuajes, piercing) no reservan horario: el cliente deja nombre, WhatsApp y su idea en `public/solicitud.php` y el local lo contacta.
+- **Etiquetas**: `ETIQUETA_PROFESIONAL`, `ETIQUETA_PROFESIONALES`, `ETIQUETA_LOCAL`, `ETIQUETA_LOCALES` y `ETIQUETA_SERVICIO` en `.env` cambian "Barbero", "Sede", etc.
+- **Base existente**: aplicar la migración, que es idempotente (hacé un respaldo antes):
+
+```powershell
+C:\xampp\mysql\bin\mysql.exe -u root TU_BASE < database\migrations_006_motor_multirubro.sql
+```
+
+### Pruebas automáticas
+
+Usan una base descartable `turnero_test` (se recrea sola; nunca toca la real). Requiere MySQL encendido:
+
+```powershell
+C:\xampp\php\php.exe tests\run.php
+```
+
 ## Mantenimiento de seguridad
 
 - **Actualizar PHP**: en octubre de 2026 se publicaron parches críticos (CVE-2026-109618 y CVE-2026-109619, RCE en PHP < 8.2.35 / 8.3.36 / 8.4.27 / 8.5.12; ver php.net/ChangeLog-8.php). XAMPP no trae aún un instalador con esas versiones: hay que reemplazar la carpeta `C:\xampp\php` por el zip Thread Safe x64 de windows.php.net/download (conservando `php.ini` y verificando el SHA256), siempre con copia previa de `htdocs`, `php.ini`, `apache\conf` y un dump de la base (`mysqldump -u root turnero_db > backup.sql`).
