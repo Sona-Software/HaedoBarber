@@ -71,6 +71,18 @@ Usan una base descartable `turnero_test` (se recrea sola; nunca toca la real). R
 C:\xampp\php\php.exe tests\run.php
 ```
 
+## Recepción (etapa 2)
+
+- El admin da el rol en **Usuarios > Hacer recepción**. Al ingresar, recepción va directo a la agenda y no puede tocar servicios, profesionales, sedes, usuarios ni configuración.
+- **Nuevo turno**: carga turnos de gente que escribió por WhatsApp o Instagram, sin cuenta. Respeta horarios, francos y turnos ocupados, pero no la anticipación que rige para el cliente. No cuenta para los límites ni manda mail.
+- **Solicitudes > Agendar turno**: convierte una solicitud (por ejemplo, un tatuaje) en turno.
+- **Seña**: se anota como pendiente o recibida, con monto opcional. No se cobra desde la web y el turno bloquea el horario igual.
+- **Base existente**: aplicar la 006 y después la 007 (idempotentes):
+
+```powershell
+Get-Content database\migrations_007_recepcion.sql | C:\xampp\mysql\bin\mysql.exe -u root TU_BASE
+```
+
 ## Mantenimiento de seguridad
 
 - **Actualizar PHP**: en octubre de 2026 se publicaron parches críticos (CVE-2026-109618 y CVE-2026-109619, RCE en PHP < 8.2.35 / 8.3.36 / 8.4.27 / 8.5.12; ver php.net/ChangeLog-8.php). XAMPP no trae aún un instalador con esas versiones: hay que reemplazar la carpeta `C:\xampp\php` por el zip Thread Safe x64 de windows.php.net/download (conservando `php.ini` y verificando el SHA256), siempre con copia previa de `htdocs`, `php.ini`, `apache\conf` y un dump de la base (`mysqldump -u root turnero_db > backup.sql`).

@@ -1,15 +1,7 @@
 <?php
 require_once __DIR__ . '/../../config/security.php';
 
-if (!isset($_SESSION["usuario_id"])) {
-    header("Location: ../login.php");
-    exit;
-}
-
-if ($_SESSION["usuario_rol"] !== "admin") {
-    header("Location: ../login.php");
-    exit;
-}
+requerir_agenda("../login.php");
 
 require_once '../../config/database.php';
 require_once '../../config/turnos_helper.php';
@@ -72,17 +64,20 @@ try {
                     AND x.creado_en >= DATE_SUB(DATE(t.creado_en), INTERVAL WEEKDAY(t.creado_en) DAY)
                     AND x.creado_en < DATE_ADD(DATE_SUB(DATE(t.creado_en), INTERVAL WEEKDAY(t.creado_en) DAY), INTERVAL 7 DAY)
                 ) AS turnos_semana,
-                u.nombre AS usuario_nombre,
-                u.apellido AS usuario_apellido,
-                u.email AS usuario_email,
-                u.telefono AS usuario_telefono,
+                t.origen,
+                t.sena_estado,
+                t.sena_monto,
+                COALESCE(u.nombre, t.cliente_nombre, '') AS usuario_nombre,
+                COALESCE(u.apellido, '') AS usuario_apellido,
+                COALESCE(u.email, '') AS usuario_email,
+                COALESCE(u.telefono, t.cliente_telefono, '') AS usuario_telefono,
                 s.nombre AS sede_nombre,
                 b.nombre AS barbero_nombre,
                 sv.nombre AS servicio_nombre,
                 sv.precio AS servicio_precio,
                 sv.duracion_min AS servicio_duracion
             FROM turnos t
-            INNER JOIN usuarios u ON t.usuario_id = u.id
+            LEFT JOIN usuarios u ON t.usuario_id = u.id
             INNER JOIN sedes s ON t.sede_id = s.id
             INNER JOIN barberos b ON t.barbero_id = b.id
             INNER JOIN servicios sv ON t.servicio_id = sv.id
@@ -96,6 +91,8 @@ try {
                     OR u.apellido LIKE :buscar
                     OR u.email LIKE :buscar
                     OR u.telefono LIKE :buscar
+                    OR t.cliente_nombre LIKE :buscar
+                    OR t.cliente_telefono LIKE :buscar
                     OR b.nombre LIKE :buscar
                     OR sv.nombre LIKE :buscar
                     OR s.nombre LIKE :buscar
@@ -206,75 +203,7 @@ function badgeEstado($estado) {
 
 <main class="admin-layout">
 
-  <aside class="admin-sidebar">
-    <div>
-
-      <div class="admin-brand">
-        <img src="../assets/img/logo-turnero.svg?v=1" alt="<?= e(sitio_nombre()) ?>" class="brand-logo brand-logo-admin" width="800" height="298">
-      </div>
-
-      <nav class="admin-menu">
-
-        <a href="panel_admin.php"
-           class="admin-menu-link">
-          <i class="bi bi-speedometer2"></i>
-          Dashboard
-        </a>
-
-        <a href="turnos.php"
-           class="admin-menu-link active">
-          <i class="bi bi-calendar-check"></i>
-          Turnos
-        </a>
-
-        <a href="mensajes.php"
-           class="admin-menu-link">
-          <i class="bi bi-envelope"></i>
-          Mensajes
-        </a>
-
-        <a href="servicios.php"
-           class="admin-menu-link">
-          <i class="bi bi-scissors"></i>
-          Servicios
-        </a>
-        <a href="categorias.php" class="admin-menu-link">
-          <i class="bi bi-tags"></i>
-          Categorías
-        </a>
-
-        <a href="solicitudes.php" class="admin-menu-link">
-          <i class="bi bi-chat-dots"></i>
-          Solicitudes
-        </a>
-
-
-        <a href="barberos.php"
-           class="admin-menu-link">
-          <i class="bi bi-person-badge"></i>
-          Barberos
-        </a>
-
-        <a href="sedes.php"
-           class="admin-menu-link">
-          <i class="bi bi-geo-alt"></i>
-          Sedes
-        </a>
-
-        <a href="usuarios.php"
-           class="admin-menu-link">
-          <i class="bi bi-people"></i>
-          Usuarios
-        </a>
-
-      </nav>
-    </div>
-
-    <form action="../../controllers/AuthController.php" method="POST" style="display:contents"><?= csrf_field() ?><input type="hidden" name="action" value="logout"><button type="submit" class="admin-logout">
-      <i class="bi bi-box-arrow-left"></i>
-      Cerrar sesión
-    </button></form>
-  </aside>
+  <?php $menuActivo = "turnos"; require __DIR__ . "/../partials/admin_sidebar.php"; ?>
 
   <section class="admin-main">
 
@@ -351,6 +280,12 @@ function badgeEstado($estado) {
           <p>Consultá reservas, clientes, sedes, barberos, servicios y estados.</p>
         </div>
 
+        <div class="d-flex flex-wrap gap-2">
+          <a href="turnos.php?fecha=<?= date("Y-m-d") ?>" class="btn btn-outline-gold btn-sm">Hoy</a>
+          <a href="turnos.php?fecha=<?= date("Y-m-d", strtotime("+1 day")) ?>" class="btn btn-outline-gold btn-sm">Mañana</a>
+          <a href="turno_nuevo.php" class="btn btn-gold btn-sm"><i class="bi bi-calendar-plus"></i> Nuevo turno</a>
+        </div>
+
       </div>
 
       <?php $porConfirmar = intval($stats["por_confirmar"] ?? 0); ?>
@@ -397,6 +332,14 @@ function badgeEstado($estado) {
              style="background:#0d2418;border:1px solid #2a6644;color:#7ecba1;border-radius:2px">
           <i class="bi bi-check2-circle me-2"></i>
           Estado del turno actualizado correctamente.
+        </div>
+      <?php endif; ?>
+
+      <?php if ($success === "turno_creado" || $success === "sena_guardada"): ?>
+        <div class="alert mb-4"
+             style="background:#0d2418;border:1px solid #2a6644;color:#7ecba1;border-radius:2px">
+          <i class="bi bi-check2-circle me-2"></i>
+          <?= $success === "turno_creado" ? "Turno cargado y confirmado." : "Seña actualizada." ?>
         </div>
       <?php endif; ?>
 
@@ -546,9 +489,12 @@ function badgeEstado($estado) {
                       <?php echo htmlspecialchars($turno["usuario_nombre"] . " " . $turno["usuario_apellido"]); ?>
                     </strong>
                     <br>
-                    <small><?php echo htmlspecialchars($turno["usuario_email"]); ?></small>
-                    <br>
+                    <?php if ($turno["usuario_email"] !== ""): ?><small><?php echo htmlspecialchars($turno["usuario_email"]); ?></small>
+                    <br><?php endif; ?>
                     <small><?php echo htmlspecialchars($turno["usuario_telefono"]); ?></small>
+                    <?php if ($turno["origen"] === "recepcion"): ?>
+                      <br><small class="hb-cuenta-semana"><i class="bi bi-headset"></i> Cargado por recepción</small>
+                    <?php endif; ?>
                     <?php if ($esCanasta): ?>
                       <br>
                       <small class="hb-cuenta-semana">
@@ -566,7 +512,7 @@ function badgeEstado($estado) {
                     <?php echo htmlspecialchars($turno["servicio_nombre"]); ?>
                     <br>
                     <small>
-                      $<?php echo number_format($turno["servicio_precio"], 0, ",", "."); ?>
+                      <?= (float) $turno["servicio_precio"] > 0 ? "$" . number_format($turno["servicio_precio"], 0, ",", ".") : "A consultar" ?>
                       ·
                       <?php echo intval($turno["servicio_duracion"]); ?> min
                     </small>
@@ -584,6 +530,9 @@ function badgeEstado($estado) {
                     <span class="<?php echo badgeEstado($turno["estado"]); ?>">
                       <?php echo $esCanasta ? "Por confirmar" : ucfirst($turno["estado"]); ?>
                     </span>
+                    <?php if ($turno["sena_estado"] !== "no_aplica"): ?>
+                      <br><small>Seña <?= $turno["sena_estado"] === "recibida" ? "recibida" : "pendiente" ?><?= $turno["sena_monto"] !== null ? " $" . number_format((float) $turno["sena_monto"], 0, ",", ".") : "" ?></small>
+                    <?php endif; ?>
                   </td>
 
                   <td>
@@ -638,7 +587,7 @@ function badgeEstado($estado) {
                         </p>
 
                         <p><strong>Email:</strong>
-                          <?php echo htmlspecialchars($turno["usuario_email"]); ?>
+                          <?php echo htmlspecialchars($turno["usuario_email"] !== "" ? $turno["usuario_email"] : "Sin cuenta"); ?>
                         </p>
 
                         <p><strong>Teléfono:</strong>
@@ -660,7 +609,7 @@ function badgeEstado($estado) {
                         </p>
 
                         <p><strong>Precio:</strong>
-                          $<?php echo number_format($turno["servicio_precio"], 0, ",", "."); ?>
+                          <?= (float) $turno["servicio_precio"] > 0 ? "$" . number_format($turno["servicio_precio"], 0, ",", ".") : "A consultar" ?>
                         </p>
 
                         <p><strong>Duración:</strong>
@@ -694,6 +643,25 @@ function badgeEstado($estado) {
                               ? nl2br(htmlspecialchars($turno["observaciones"]))
                               : "Sin observaciones."; ?>
                         </p>
+
+                        <hr>
+                        <form action="../../controllers/AdminTurnoController.php" method="POST" class="row g-2 align-items-end"><?= csrf_field() ?>
+                          <input type="hidden" name="accion" value="sena">
+                          <input type="hidden" name="id" value="<?= (int) $turno["id"] ?>">
+                          <div class="col-sm-5">
+                            <label class="form-label">Seña</label>
+                            <select name="sena_estado" class="form-select">
+                              <?php foreach (["no_aplica" => "No aplica", "pendiente" => "Pendiente", "recibida" => "Recibida"] as $clave => $txt): ?>
+                                <option value="<?= $clave ?>"<?= $turno["sena_estado"] === $clave ? " selected" : "" ?>><?= $txt ?></option>
+                              <?php endforeach; ?>
+                            </select>
+                          </div>
+                          <div class="col-sm-4">
+                            <label class="form-label">Monto (opcional)</label>
+                            <input type="text" inputmode="decimal" name="sena_monto" class="form-control" value="<?= e($turno["sena_monto"] ?? "") ?>">
+                          </div>
+                          <div class="col-sm-3"><button type="submit" class="btn btn-outline-gold w-100">Guardar seña</button></div>
+                        </form>
 
                       </div>
 

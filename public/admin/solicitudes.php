@@ -1,10 +1,7 @@
 <?php
 require_once __DIR__ . '/../../config/security.php';
 
-if (!isset($_SESSION["usuario_id"]) || ($_SESSION["usuario_rol"] ?? "") !== "admin") {
-    header("Location: ../login.php");
-    exit;
-}
+requerir_agenda("../login.php");
 
 require_once '../../config/database.php';
 require_once '../../config/site.php';
@@ -68,76 +65,7 @@ function solicitudAdminError(string $c): string {
 
 <main class="admin-layout">
 
-  <aside class="admin-sidebar">
-    <div>
-
-      <div class="admin-brand">
-        <img src="../assets/img/logo-turnero.svg?v=1" alt="<?= e(sitio_nombre()) ?>" class="brand-logo brand-logo-admin" width="800" height="298">
-      </div>
-
-      <nav class="admin-menu">
-
-        <a href="panel_admin.php"
-           class="admin-menu-link">
-          <i class="bi bi-speedometer2"></i>
-          Dashboard
-        </a>
-
-        <a href="turnos.php"
-           class="admin-menu-link">
-          <i class="bi bi-calendar-check"></i>
-          Turnos
-        </a>
-
-        <a href="mensajes.php"
-           class="admin-menu-link">
-          <i class="bi bi-envelope"></i>
-          Mensajes
-        </a>
-
-        <a href="servicios.php"
-           class="admin-menu-link">
-          <i class="bi bi-scissors"></i>
-          Servicios
-        </a>
-
-        <a href="categorias.php"
-           class="admin-menu-link">
-          <i class="bi bi-tags"></i>
-          Categorías
-        </a>
-
-        <a href="solicitudes.php"
-           class="admin-menu-link active">
-          <i class="bi bi-inbox"></i>
-          Solicitudes<?php if ($nuevas > 0): ?> <span class="admin-badge-active"><?= (int) $nuevas ?></span><?php endif; ?>
-        </a>
-
-        <a href="barberos.php"
-           class="admin-menu-link">
-          <i class="bi bi-person-badge"></i>
-          Barberos
-        </a>
-
-        <a href="sedes.php" class="admin-menu-link">
-          <i class="bi bi-geo-alt"></i>
-          Sedes
-        </a>
-
-        <a href="usuarios.php"
-           class="admin-menu-link">
-          <i class="bi bi-people"></i>
-          Usuarios
-        </a>
-
-      </nav>
-    </div>
-
-    <form action="../../controllers/AuthController.php" method="POST" style="display:contents"><?= csrf_field() ?><input type="hidden" name="action" value="logout"><button type="submit" class="admin-logout">
-      <i class="bi bi-box-arrow-left"></i>
-      Cerrar sesión
-    </button></form>
-  </aside>
+  <?php $menuActivo = "solicitudes"; require __DIR__ . "/../partials/admin_sidebar.php"; ?>
 
   <section class="admin-main">
 
@@ -235,6 +163,11 @@ function solicitudAdminError(string $c): string {
                     <?php if ($tel !== ""): ?>
                       <a class="btn btn-outline-gold btn-sm" href="<?= e($wa) ?>" target="_blank" rel="noopener">
                         <i class="bi bi-whatsapp"></i> Abrir WhatsApp
+                      </a>
+                    <?php endif; ?>
+                    <?php if ($sol["estado"] === "nueva" || $sol["estado"] === "contactada"): ?>
+                      <a class="btn btn-gold btn-sm" href="turno_nuevo.php?solicitud_id=<?= (int) $sol["id"] ?>">
+                        <i class="bi bi-calendar-plus"></i> Agendar turno
                       </a>
                     <?php endif; ?>
                     <form action="../../controllers/AdminSolicitudController.php" method="POST" class="d-flex gap-1"><?= csrf_field() ?>

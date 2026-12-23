@@ -32,7 +32,7 @@ CREATE TABLE usuarios (
     telefono VARCHAR(30),
     email VARCHAR(120) NOT NULL UNIQUE,
     password VARCHAR(255) NOT NULL,
-    rol ENUM('admin','general') NOT NULL DEFAULT 'general',
+    rol ENUM('admin','general','recepcion') NOT NULL DEFAULT 'general',
     creado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     ultimo_acceso DATETIME NULL
 );
@@ -149,7 +149,9 @@ CREATE TABLE servicio_profesional (
 
 CREATE TABLE turnos (
     id INT AUTO_INCREMENT PRIMARY KEY,
-    usuario_id INT NOT NULL,
+    usuario_id INT NULL, -- NULL = turno cargado por recepción (cliente sin cuenta)
+    cliente_nombre VARCHAR(80) NULL,
+    cliente_telefono VARCHAR(30) NULL,
     sede_id INT NOT NULL,
     barbero_id INT NOT NULL,
     servicio_id INT NOT NULL,
@@ -160,6 +162,9 @@ CREATE TABLE turnos (
     requiere_confirmacion TINYINT(1) NOT NULL DEFAULT 0,
     observaciones TEXT NULL,
     recordatorio_enviado TINYINT(1) NOT NULL DEFAULT 0,
+    origen ENUM('web','recepcion') NOT NULL DEFAULT 'web',
+    sena_estado ENUM('no_aplica','pendiente','recibida') NOT NULL DEFAULT 'no_aplica',
+    sena_monto DECIMAL(10,2) NULL,
     creado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     actualizado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     hora_activa TIME GENERATED ALWAYS AS (IF(estado IN ('pendiente','confirmado'), hora, NULL)) VIRTUAL,
@@ -232,6 +237,7 @@ CREATE TABLE solicitudes (
     preferencia VARCHAR(120) NULL,
     estado ENUM('nueva','contactada','agendada','descartada') NOT NULL DEFAULT 'nueva',
     ip VARCHAR(45) NOT NULL,
+    turno_id INT NULL, -- turno creado desde esta solicitud
     creado_en DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     INDEX idx_sol_estado (estado, creado_en),
     INDEX idx_sol_ip (ip, creado_en),

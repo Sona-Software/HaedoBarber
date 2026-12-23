@@ -4,10 +4,7 @@ require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../config/turnos_helper.php';
 require_once __DIR__ . '/../config/agenda_helper.php';
 
-if (!isset($_SESSION['usuario_id']) || ($_SESSION['usuario_rol'] ?? '') !== 'admin') {
-    header('Location: ../public/login.php');
-    exit;
-}
+requerir_agenda('../public/login.php');
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     header('Location: ../public/admin/solicitudes.php');

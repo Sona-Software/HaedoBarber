@@ -186,6 +186,10 @@ function completar_login($conn, $usuario, $recordar) {
         header("Location: ../public/admin/panel_admin.php");
         exit;
     }
+    if ($usuario["rol"] === "recepcion") {
+        header("Location: ../public/admin/turnos.php");
+        exit;
+    }
 
     header("Location: ../public/index.php");
     exit;

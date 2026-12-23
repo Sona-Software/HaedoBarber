@@ -239,6 +239,25 @@ function es_admin(): bool
     return usuario_logueado() && ($_SESSION['usuario_rol'] ?? '') === 'admin';
 }
 
+function es_recepcion(): bool
+{
+    return usuario_logueado() && ($_SESSION['usuario_rol'] ?? '') === 'recepcion';
+}
+
+/** Agenda, turnos manuales, solicitudes y señas: admin o recepción. */
+function puede_agenda(): bool
+{
+    return es_admin() || es_recepcion();
+}
+
+function requerir_agenda(string $rutaLogin): void
+{
+    if (!puede_agenda()) {
+        header('Location: ' . $rutaLogin);
+        exit;
+    }
+}
+
 /** $rutaLogin: URL relativa al login desde la página que llama. */
 function requerir_admin(string $rutaLogin): void
 {

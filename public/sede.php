@@ -202,7 +202,7 @@ try {
                 <a class="dropdown-item"
                   href="<?php echo $_SESSION["usuario_rol"] === "admin"
                       ? 'admin/panel_admin.php'
-                      : 'user/panel_usuario.php'; ?>">
+                      : (es_recepcion() ? 'admin/turnos.php' : 'user/panel_usuario.php'); ?>">
 
                   <i class="bi <?php echo $_SESSION["usuario_rol"] === "admin"
                       ? 'bi-speedometer2'
@@ -210,7 +210,7 @@ try {
 
                   <?php echo $_SESSION["usuario_rol"] === "admin"
                       ? 'Panel admin'
-                      : 'Mi cuenta'; ?>
+                      : (es_recepcion() ? 'Agenda' : 'Mi cuenta'); ?>
 
                 </a>
               </li>

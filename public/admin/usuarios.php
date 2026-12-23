@@ -123,7 +123,7 @@ try {
         $params[":busqueda"] = "%" . $busqueda . "%";
     }
 
-    if ($filtroRol === "admin" || $filtroRol === "general") {
+    if ($filtroRol === "admin" || $filtroRol === "general" || $filtroRol === "recepcion") {
         $sql .= " AND rol = :rol";
         $params[":rol"] = $filtroRol;
     }
@@ -364,6 +364,11 @@ try {
               Usuario general
             </option>
 
+            <option value="recepcion"
+              <?php echo ($filtroRol === "recepcion") ? "selected" : ""; ?>>
+              Recepción
+            </option>
+
             <option value="admin"
               <?php echo ($filtroRol === "admin") ? "selected" : ""; ?>>
               Administrador
@@ -471,9 +476,17 @@ try {
 
                     <?php else: ?>
 
-                      <span class="admin-badge-absent">
-                        General
+                      <span class="<?= $usuario["rol"] === "recepcion" ? "admin-badge-pending" : "admin-badge-absent" ?>">
+                        <?= $usuario["rol"] === "recepcion" ? "Recepción" : "General" ?>
                       </span>
+
+                      <form action="../../controllers/AdminUsuarioController.php" method="POST" style="margin-top:6px"><?= csrf_field() ?>
+                        <input type="hidden" name="id" value="<?= (int) $usuario["id"] ?>">
+                        <input type="hidden" name="rol" value="<?= $usuario["rol"] === "recepcion" ? "general" : "recepcion" ?>">
+                        <button type="submit" class="btn btn-outline-gold btn-sm">
+                          <?= $usuario["rol"] === "recepcion" ? "Quitar recepción" : "Hacer recepción" ?>
+                        </button>
+                      </form>
 
                     <?php endif; ?>
                   </td>

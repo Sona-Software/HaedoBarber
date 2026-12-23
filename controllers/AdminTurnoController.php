@@ -3,16 +3,9 @@ require_once __DIR__ . '/../config/security.php';
 
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../config/turnos_helper.php';
+require_once __DIR__ . '/../config/agenda_helper.php';
 
-if (!isset($_SESSION["usuario_id"])) {
-    header("Location: ../public/login.php");
-    exit;
-}
-
-if (($_SESSION["usuario_rol"] ?? "") !== "admin") {
-    header("Location: ../public/login.php");
-    exit;
-}
+requerir_agenda("../public/login.php");
 
 if ($_SERVER["REQUEST_METHOD"] !== "POST") {
     header("Location: ../public/admin/turnos.php");
@@ -22,10 +15,44 @@ if ($_SERVER["REQUEST_METHOD"] !== "POST") {
 csrf_verify();
 
 $accion = $_POST["accion"] ?? "";
+
+// Alta manual (cliente que escribió por WhatsApp o Instagram).
+if ($accion === "crear_manual") {
+    $campos = [];
+    foreach (["servicio_id", "barbero_id", "fecha", "hora", "cliente_nombre", "cliente_telefono", "observaciones", "sena_estado", "sena_monto", "solicitud_id"] as $k) {
+        $campos[$k] = is_string($_POST[$k] ?? null) ? $_POST[$k] : "";
+    }
+    $r = turnos_crear_manual($conn, $campos, time());
+    if ($r["ok"]) {
+        unset($_SESSION["turno_manual"]);
+        header("Location: ../public/admin/turnos.php?success=turno_creado&fecha=" . rawurlencode($campos["fecha"]));
+        exit;
+    }
+    $_SESSION["turno_manual"] = $campos; // para no perder lo escrito
+    header("Location: ../public/admin/turno_nuevo.php?" . http_build_query([
+        "servicio_id" => $campos["servicio_id"], "barbero_id" => $campos["barbero_id"], "fecha" => $campos["fecha"],
+        "solicitud_id" => $campos["solicitud_id"], "error" => $r["error"],
+    ]));
+    exit;
+}
+
 $id = turnos_id((string) ($_POST["id"] ?? ""));
 
 if ($id === null) {
     header("Location: ../public/admin/turnos.php?error=datos_invalidos");
+    exit;
+}
+
+if ($accion === "sena") {
+    $estadoSena = is_string($_POST["sena_estado"] ?? null) ? $_POST["sena_estado"] : "";
+    $monto = is_string($_POST["sena_monto"] ?? null) ? $_POST["sena_monto"] : null;
+    try {
+        $ok = turnos_guardar_sena($conn, $id, $estadoSena, $monto);
+    } catch (PDOException $e) {
+        error_log("Turnero: error guardando seña: " . $e->getMessage());
+        $ok = false;
+    }
+    header("Location: ../public/admin/turnos.php?" . ($ok ? "success=sena_guardada" : "error=datos_invalidos"));
     exit;
 }
 

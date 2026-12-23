@@ -80,7 +80,7 @@ $mapa = sitio_mapa_url();
         <a href="#ubicacion">Dónde estamos</a>
         <a href="contacto.php">Contacto</a>
         <?php if ($logueado): ?>
-          <a href="<?= $esAdmin ? 'admin/panel_admin.php' : 'user/panel_usuario.php' ?>"><?= $esAdmin ? 'Panel admin' : 'Mi cuenta' ?></a>
+          <a href="<?= $esAdmin ? 'admin/panel_admin.php' : (es_recepcion() ? 'admin/turnos.php' : 'user/panel_usuario.php') ?>"><?= $esAdmin ? 'Panel admin' : (es_recepcion() ? 'Agenda' : 'Mi cuenta') ?></a>
           <form action="../controllers/AuthController.php" method="POST"><?= csrf_field() ?>
             <input type="hidden" name="action" value="logout">
             <button type="submit" class="tn-linkbtn">Cerrar sesión</button>

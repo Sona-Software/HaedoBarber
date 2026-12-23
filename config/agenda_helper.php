@@ -493,3 +493,182 @@ function solicitud_conteo_nuevas(PDO $conn): int
 {
     return (int) $conn->query("SELECT COUNT(*) FROM solicitudes WHERE estado = 'nueva'")->fetchColumn();
 }
+
+/* =============================== Recepción =============================== */
+
+define('SENA_ESTADOS', ['no_aplica', 'pendiente', 'recibida']);
+define('RECEPCION_MAX_DIAS', 366);
+
+/** "Ahora" ficticio para validar el horario sin la anticipación mínima/máxima que rige para el cliente. */
+function agenda_ahora_sin_anticipacion(string $fecha): int
+{
+    return turnos_ts($fecha, '00:00') - TURNOS_ANTICIPACION_MIN_MIN * 60;
+}
+
+/** Horarios libres para cargar a mano: horario y francos del profesional, sin horarios ya pasados. */
+function agenda_slots_manual(PDO $conn, int $barberoId, array $servicio, string $fecha, int $ahora): array
+{
+    if (!turnos_fecha_valida($fecha) || $fecha < date('Y-m-d', $ahora) || $fecha > date('Y-m-d', $ahora + RECEPCION_MAX_DIAS * 86400)) {
+        return [];
+    }
+    $slots = agenda_slots($conn, $barberoId, $servicio, $fecha, agenda_ahora_sin_anticipacion($fecha));
+    return array_values(array_filter($slots, fn($h) => turnos_ts($fecha, $h) >= $ahora));
+}
+
+/** Normaliza la seña. Devuelve [estado, monto|null] o null si es inválida. */
+function agenda_sena_normalizar(string $estado, ?string $monto): ?array
+{
+    if (!in_array($estado, SENA_ESTADOS, true)) {
+        return null;
+    }
+    $monto = str_replace(',', '.', trim((string) $monto));
+    if ($estado === 'no_aplica' || $monto === '') {
+        return [$estado, null];
+    }
+    if (preg_match('/^\d{1,8}(\.\d{1,2})?$/', $monto) !== 1) {
+        return null;
+    }
+    return [$estado, $monto];
+}
+
+/**
+ * Turno cargado por recepción: cliente sin cuenta, queda confirmado y no cuenta para límites ni manda mail.
+ * $datos: servicio_id, barbero_id, fecha, hora, cliente_nombre, cliente_telefono, observaciones,
+ * sena_estado, sena_monto y opcionalmente solicitud_id.
+ */
+function turnos_crear_manual(PDO $conn, array $datos, int $ahora): array
+{
+    $err = fn(string $c) => ['ok' => false, 'error' => $c];
+    $texto = fn(string $k) => trim((string) ($datos[$k] ?? ''));
+
+    $servicioId = turnos_id($texto('servicio_id'));
+    $barberoId = turnos_id($texto('barbero_id'));
+    $fecha = $texto('fecha');
+    $hora = $texto('hora');
+    $nombre = preg_replace('/\p{C}+/u', '', $texto('cliente_nombre')) ?? '';
+    $telRaw = $texto('cliente_telefono');
+    $obs = preg_replace('/[^\P{C}\n]/u', '', $texto('observaciones')) ?? '';
+    $solicitudRaw = $texto('solicitud_id');
+    $solicitudId = $solicitudRaw === '' ? null : turnos_id($solicitudRaw);
+
+    if ($servicioId === null || $barberoId === null || $fecha === '' || $hora === '' || $nombre === '' || $telRaw === '') {
+        return $err('campos_vacios');
+    }
+    if (($solicitudRaw !== '' && $solicitudId === null) || !turnos_fecha_valida($fecha) || !turnos_hora_valida($hora)) {
+        return $err('datos_invalidos');
+    }
+    $largo = mb_strlen($nombre, 'UTF-8');
+    if ($largo < 2 || $largo > 80) {
+        return $err('datos_invalidos');
+    }
+    $tel = solicitud_telefono_normalizado($telRaw);
+    $digitos = strlen(ltrim($tel, '+'));
+    if (preg_match('/^[\d\s+\-()]+$/', $telRaw) !== 1 || $digitos < 8 || $digitos > 20) {
+        return $err('telefono_invalido');
+    }
+    if (mb_strlen($obs, 'UTF-8') > TURNOS_OBS_MAX) {
+        return $err('observaciones_largas');
+    }
+    $sena = agenda_sena_normalizar($texto('sena_estado') ?: 'no_aplica', $texto('sena_monto'));
+    if ($sena === null) {
+        return $err('datos_invalidos');
+    }
+    if (turnos_ts($fecha, $hora) < $ahora) {
+        return $err('fecha_pasada');
+    }
+    if ($fecha > date('Y-m-d', $ahora + RECEPCION_MAX_DIAS * 86400)) {
+        return $err('anticipacion_maxima');
+    }
+
+    try {
+        $servicio = agenda_servicio($conn, $servicioId);
+        if ($servicio === null) {
+            return $err('servicio_no_disponible');
+        }
+        $st = $conn->prepare("SELECT sede_id FROM barberos WHERE id = :b AND activo = 1");
+        $st->execute([':b' => $barberoId]);
+        $sedeId = (int) $st->fetchColumn();
+        if ($sedeId === 0) {
+            return $err('datos_invalidos');
+        }
+        $candidatos = array_map(fn($p) => (int) $p['id'], agenda_profesionales_servicio($conn, $servicioId, $sedeId));
+        if (!in_array($barberoId, $candidatos, true)) {
+            return $err('profesional_no_hace_servicio');
+        }
+        $falso = agenda_ahora_sin_anticipacion($fecha);
+        $paso = isset($servicio['paso_min']) ? (int) $servicio['paso_min'] : null;
+        $e = turnos_validar_horario($fecha, $hora, (int) $servicio['duracion_min'], $falso, agenda_bloques_profesional($conn, $barberoId, $fecha), $paso);
+        if ($e !== null) {
+            return $err($e);
+        }
+
+        $conn->beginTransaction();
+        // Primero el bloqueo del profesional (antes de cualquier lectura común): ver turnos_crear_reserva.
+        $lock = $conn->prepare("SELECT id FROM barberos WHERE id = :b FOR UPDATE");
+        $lock->execute([':b' => $barberoId]);
+        $lock->fetchAll();
+
+        if ($solicitudId !== null) {
+            $s = $conn->prepare("SELECT turno_id FROM solicitudes WHERE id = :id FOR UPDATE");
+            $s->execute([':id' => $solicitudId]);
+            $sol = $s->fetch(PDO::FETCH_ASSOC);
+            if (!$sol) {
+                $conn->rollBack();
+                return $err('datos_invalidos');
+            }
+            if ($sol['turno_id'] !== null) {
+                $p = $conn->prepare("SELECT estado FROM turnos WHERE id = :id FOR UPDATE");
+                $p->execute([':id' => (int) $sol['turno_id']]);
+                $previo = $p->fetchColumn();
+                if ($previo !== false && $previo !== 'cancelado') {
+                    $conn->rollBack();
+                    return $err('solicitud_ya_agendada');
+                }
+            }
+        }
+
+        if (agenda_asignar_profesional($conn, [$barberoId], $servicio, $fecha, $hora, $falso) === null) {
+            $conn->rollBack();
+            return $err('horario_ocupado');
+        }
+
+        $conn->prepare("INSERT INTO turnos
+                (usuario_id, cliente_nombre, cliente_telefono, sede_id, barbero_id, servicio_id, fecha, hora, estado, observaciones, origen, sena_estado, sena_monto)
+             VALUES (NULL, :n, :t, :sede, :b, :sv, :f, :h, 'confirmado', :obs, 'recepcion', :se, :sm)")
+             ->execute([':n' => $nombre, ':t' => $tel, ':sede' => $sedeId, ':b' => $barberoId, ':sv' => $servicioId,
+                        ':f' => $fecha, ':h' => $hora, ':obs' => $obs, ':se' => $sena[0], ':sm' => $sena[1]]);
+        $turnoId = (int) $conn->lastInsertId();
+        if ($solicitudId !== null) {
+            $conn->prepare("UPDATE solicitudes SET estado = 'agendada', turno_id = :t WHERE id = :id")
+                 ->execute([':t' => $turnoId, ':id' => $solicitudId]);
+        }
+        $conn->commit();
+        return ['ok' => true, 'turno_id' => $turnoId];
+    } catch (PDOException $e) {
+        if ($conn->inTransaction()) {
+            $conn->rollBack();
+        }
+        if (isset($e->errorInfo[1]) && (int) $e->errorInfo[1] === 1062) {
+            return $err('horario_ocupado');
+        }
+        error_log('Turnero: error creando turno manual: ' . $e->getMessage());
+        return $err('db_error');
+    }
+}
+
+/** Registra la seña de un turno. Devuelve false si los datos son inválidos o el turno no existe. */
+function turnos_guardar_sena(PDO $conn, int $turnoId, string $estado, ?string $monto): bool
+{
+    $sena = agenda_sena_normalizar($estado, $monto);
+    if ($sena === null) {
+        return false;
+    }
+    $c = $conn->prepare("SELECT COUNT(*) FROM turnos WHERE id = :id");
+    $c->execute([':id' => $turnoId]);
+    if ((int) $c->fetchColumn() === 0) {
+        return false;
+    }
+    $conn->prepare("UPDATE turnos SET sena_estado = :e, sena_monto = :m WHERE id = :id")
+         ->execute([':e' => $sena[0], ':m' => $sena[1], ':id' => $turnoId]);
+    return true;
+}
