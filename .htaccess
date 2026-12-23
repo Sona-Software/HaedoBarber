@@ -14,7 +14,10 @@ ServerSignature Off
 <IfModule mod_rewrite.c>
     RewriteEngine On
     RewriteRule ^(config|database|libs|scripts|services)(/|$) - [F,NC,L]
-    RewriteRule ^\.git(/|$) - [F,NC,L]
+    # Ningún .git se sirve, tampoco el repo privado de cada cliente dentro de temas/
+    RewriteRule (^|/)\.git(/|$) - [F,NC,L]
+    # Enlaces viejos a los términos
+    RewriteRule ^public/terminos\.html$ public/terminos.php [NC,L]
 
     # Forzar HTTPS en producción (descomentar cuando haya certificado):
     # RewriteCond %{HTTPS} !=on

@@ -87,7 +87,7 @@ Get-Content database\migrations_007_recepcion.sql | C:\xampp\mysql\bin\mysql.exe
 
 El motor es igual para todos los clientes; lo propio de cada uno (nombre, contacto, horarios, reglas, logo, colores y, si hace falta, páginas enteras) va en `temas/<cliente>/`. Se elige con `TEMA=<cliente>` en `.env`. Cómo armar una demo: [temas/README.md](temas/README.md).
 
-Los datos del negocio que antes iban en `.env` se siguen leyendo mientras no haya un tema de cliente activo, así que una instalación anterior no se rompe.
+Las palabras por defecto pasaron a ser neutras ("Profesional"): para una barbería, poner `ETIQUETA_PROFESIONAL=Barbero` y `ETIQUETA_PROFESIONALES=Barberos` en la configuración. Los datos del negocio que antes iban en `.env` se siguen leyendo mientras no haya un tema de cliente activo, así que una instalación anterior no se rompe.
 
 ## Mantenimiento de seguridad
 

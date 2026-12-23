@@ -32,6 +32,9 @@ foreach (['../config', 'base/../..', 'no_existe', 'C:\\x', 'a b'] as $malo) {
     test_assert_eq('base', tema_actual(), "TEMA inválido '$malo' cae en base");
 }
 
+$_ENV['TEMA'] = 'BASE';
+test_assert_eq('base', tema_actual(), 'BASE en mayúsculas es el tema base');
+
 $_ENV['TEMA'] = 'zz_prueba';
 test_assert_eq('zz_prueba', tema_actual(), 'tema del cliente');
 test_assert_eq('Cliente Uno', config_valor('NOMBRE_NEGOCIO'), 'config del cliente gana a .env');
@@ -57,5 +60,11 @@ $code = 'require "config/turnos_helper.php"; echo json_encode([TURNOS_BLOQUES, T
 $p = proc_open([PHP_BINARY, '-r', $code], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, dirname(__DIR__), getenv() + ['TEMA' => 'zz_prueba']);
 $out = stream_get_contents($pipes[1]); proc_close($p);
 test_assert_eq('[[["09:00","18:00"]],[1],5,"Mar a Dom \u00b7 09:00 a 18:00"]', $out, 'motor toma reglas y horario del cliente');
+
+// un config.php con error de sintaxis no tira el sitio
+file_put_contents("$dir/config.php", "<?php return ['NOMBRE_NEGOCIO' => ;");
+clearstatcache();
+try { $v = config_valor('NOMBRE_NEGOCIO'); test_assert_eq('Turnero', $v, 'config rota: usa la base'); }
+catch (Throwable $e) { test_assert(false, 'config rota no debe romper: ' . get_class($e)); }
 
 exit($GLOBALS['__t_fallas'] === 0 ? 0 : 1);

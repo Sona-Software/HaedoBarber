@@ -3331,7 +3331,7 @@ html { scroll-padding-top: 84px; }
 }
 /* [HB-IMG-RESP-END] */
 
-/* [HB-FOOTER-START] Footer público (partials/footer.php y terminos.html) */
+/* [HB-FOOTER-START] Footer público (vistas/footer.php) */
 .hb-footer { background: #070707; border-top: 1px solid var(--border); padding: 48px 0 0; }
 .hb-footer-grid { display: grid; grid-template-columns: 1fr; gap: 36px; }
 .hb-footer-brand { display: flex; flex-direction: column; align-items: flex-start; gap: 16px; }

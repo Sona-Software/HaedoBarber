@@ -4,14 +4,15 @@
   <meta charset="UTF-8" />
   <meta name="format-detection" content="telephone=no">
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>Términos y Condiciones | Turnero</title>
+  <title>Términos y Condiciones | <?= e(sitio_nombre()) ?></title>
 
-  <link rel="icon" type="image/png" href="assets/img/favicon.png?v=2">
-  <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png?v=2">
+  <link rel="icon" type="image/png" href="<?= e(tema_asset('img/favicon.png')) ?>">
+  <link rel="apple-touch-icon" href="<?= e(tema_asset('img/apple-touch-icon.png')) ?>">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Montserrat:wght@300;400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
   <link rel="stylesheet" href="assets/css/style.css">
+  <?= tema_extras_css() ?>
 </head>
 
 <body>
@@ -22,7 +23,7 @@
     <div class="container">
 
       <a class="navbar-brand" href="index.php">
-        <img src="assets/img/logo.svg" alt="Turnero" class="brand-logo" width="800" height="298">
+        <img src="<?= e(tema_asset('img/logo.svg')) ?>" alt="<?= e(sitio_nombre()) ?>" class="brand-logo" width="800" height="298">
       </a>
 
       <button class="navbar-toggler border-0"
@@ -75,7 +76,7 @@
       </h1>
 
       <p class="mx-auto" style="max-width:700px">
-        Al utilizar Turnero y su sistema de reservas,
+        Al utilizar <?= e(sitio_nombre()) ?> y su sistema de reservas,
         aceptás las condiciones de uso detalladas a continuación.
       </p>
 
@@ -97,9 +98,9 @@
 
             <h2 class="mb-3 text-gold">1. Uso del servicio</h2>
             <p class="section-body">
-              El sitio web Turnero permite a los usuarios
+              El sitio web <?= e(sitio_nombre()) ?> permite a los usuarios
               registrarse, reservar turnos y consultar
-              información sobre los servicios de la barbería.
+              información sobre los servicios del local.
             </p>
 
             <p class="section-body">
@@ -121,7 +122,7 @@
             </ul>
 
             <p class="section-body">
-              Turnero podrá suspender cuentas
+              <?= e(sitio_nombre()) ?> podrá suspender cuentas
               con uso indebido o datos falsos.
             </p>
 
@@ -138,7 +139,7 @@
             </p>
 
             <p class="section-body">
-              Turnero podrá reprogramar o cancelar turnos
+              <?= e(sitio_nombre()) ?> podrá reprogramar o cancelar turnos
               por razones operativas.
             </p>
 
@@ -186,7 +187,7 @@
             </ul>
 
             <p class="section-body">
-              Turnero no compartirá información personal
+              <?= e(sitio_nombre()) ?> no compartirá información personal
               con terceros ajenos al servicio.
             </p>
 
@@ -195,7 +196,7 @@
             <h2 class="mb-3 text-gold">7. Propiedad del contenido</h2>
             <p class="section-body">
               El diseño, logotipo, imágenes y contenido del sitio
-              pertenecen a Turnero y no podrán utilizarse
+              pertenecen a <?= e(sitio_nombre()) ?> y no podrán utilizarse
               sin autorización.
             </p>
 
@@ -203,7 +204,7 @@
 
             <h2 class="mb-3 text-gold">8. Limitación de responsabilidad</h2>
             <p class="section-body">
-              Turnero no garantiza el funcionamiento
+              <?= e(sitio_nombre()) ?> no garantiza el funcionamiento
               ininterrumpido del sistema online y no será
               responsable por interrupciones temporales
               o fallos técnicos.
@@ -238,35 +239,7 @@
   </section>
 
   <!-- FOOTER -->
-  <footer class="site-footer hb-footer">
-    <div class="container">
-      <div class="hb-footer-grid">
-
-        <div class="hb-footer-brand">
-          <a href="index.php" class="hb-footer-logo" aria-label="Turnero, inicio">
-            <img src="assets/img/logo.svg" alt="Turnero" width="800" height="298">
-          </a>
-        </div>
-
-        <nav class="hb-footer-col" aria-label="Navegación del pie">
-          <h2 class="hb-footer-title">Navegación</h2>
-          <ul class="hb-footer-list">
-            <li><a href="index.php">Inicio</a></li>
-            <li><a href="index.php#servicios">Servicios</a></li>
-            <li><a href="contacto.php">Contacto</a></li>
-            <li><a href="user/reservar_turno.php">Reservar turno</a></li>
-            <li><a href="login.php">Ingresar</a></li>
-            <li><a href="terminos.html">Términos y condiciones</a></li>
-          </ul>
-        </nav>
-
-      </div>
-
-      <div class="hb-footer-bottom">
-        <p>&copy; 2026 Turnero</p>
-      </div>
-    </div>
-  </footer>
+<?php require tema_vista('footer'); ?>
 
   <!-- Bootstrap -->
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
@@ -274,6 +247,7 @@
   <!-- JS -->
   <script src="assets/js/main.js"></script>
 
+<?= tema_extras_js() ?>
 </body>
 </html>
 ```

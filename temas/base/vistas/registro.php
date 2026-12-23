@@ -156,7 +156,7 @@
 
             <label class="form-check-label" for="terminos" style="font-size:12px;color:var(--muted)">
               Acepto los
-              <a href="terminos.html" class="text-gold text-decoration-none" target="_blank">
+              <a href="terminos.php" class="text-gold text-decoration-none" target="_blank">
                 términos y condiciones
               </a>
               del servicio

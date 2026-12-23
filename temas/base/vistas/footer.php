@@ -42,7 +42,7 @@ $hbRedes = [
           <?php else: ?>
             <li><a href="login.php">Ingresar</a></li>
           <?php endif; ?>
-          <li><a href="terminos.html">Términos y condiciones</a></li>
+          <li><a href="terminos.php">Términos y condiciones</a></li>
           <?php if ($hbLogueado && function_exists('csrf_field')): ?>
             <li>
               <form action="../controllers/AuthController.php" method="POST"><?php echo csrf_field(); ?>

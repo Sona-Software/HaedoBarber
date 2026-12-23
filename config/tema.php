@@ -18,6 +18,9 @@ function tema_actual(): string
 {
     $t = $_ENV['TEMA'] ?? getenv('TEMA');
     $t = is_string($t) ? trim($t) : '';
+    if (strcasecmp($t, 'base') === 0) {
+        return 'base';
+    }
     return (preg_match('/^[a-z0-9_-]+$/i', $t) === 1 && is_dir(tema_raiz() . "/$t")) ? $t : 'base';
 }
 
@@ -30,7 +33,12 @@ function tema_config_de(string $tema): array
     }
     $clave = $archivo . '|' . filemtime($archivo) . '|' . filesize($archivo);
     if (!isset($cache[$clave])) {
-        $c = require $archivo;
+        try {
+            $c = require $archivo;
+        } catch (Throwable $e) {
+            error_log("Turnero: config.php del tema '$tema' con errores: " . $e->getMessage());
+            $c = [];
+        }
         $cache[$clave] = is_array($c) ? $c : [];
     }
     return $cache[$clave];

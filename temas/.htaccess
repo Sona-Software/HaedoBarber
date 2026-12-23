@@ -1,4 +1,6 @@
-# El PHP de los temas (config y vistas) solo lo usa el motor: nunca se sirve directo.
-<FilesMatch "\.php$">
-    Require all denied
+# De los temas solo se sirven imágenes, estilos, scripts y fuentes. Todo lo demás (config, vistas,
+# notas, archivos de git) lo usa el motor o el desarrollador: nunca se entrega por la web.
+Require all denied
+<FilesMatch "(?i)\.(css|js|svg|png|jpe?g|webp|gif|ico|woff2?)$">
+    Require all granted
 </FilesMatch>

@@ -26,7 +26,7 @@ class EmailService {
         $mail->Port       = $puerto;
         $mail->SMTPDebug  = 0;
 
-        $mail->setFrom($_ENV['SMTP_FROM'] ?? '', $_ENV['SMTP_FROM_NAME'] ?? sitio_nombre());
+        $mail->setFrom($_ENV['SMTP_FROM'] ?? '', ($_ENV['SMTP_FROM_NAME'] ?? '') ?: sitio_nombre());
         
         return $mail;
     }

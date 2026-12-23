@@ -8,7 +8,7 @@ El motor (todo lo que está fuera de `temas/`) es igual para todos. Lo propio de
 | `assets/img/logo.svg` | Logo. Igual para `favicon.png`, `apple-touch-icon.png` y `hero-principal.webp` (foto de portada). |
 | `assets/tema.css` | Colores y estilos propios (se carga después de los del motor). |
 | `assets/tema.js` | Comportamiento propio (opcional). |
-| `vistas/inicio.php` | Reemplaza una página entera. También: `sede`, `contacto`, `login`, `registro`, `solicitud`, `footer`. |
+| `vistas/inicio.php` | Reemplaza una página entera. También: `sede`, `contacto`, `login`, `registro`, `solicitud`, `terminos`, `footer`. |
 
 ## Armar una demo
 
