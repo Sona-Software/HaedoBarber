@@ -1,0 +1,4 @@
+# El PHP de los temas (config y vistas) solo lo usa el motor: nunca se sirve directo.
+<FilesMatch "\.php$">
+    Require all denied
+</FilesMatch>

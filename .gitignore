@@ -1,1 +1,7 @@
 /.env
+
+# Temas de clientes: cada uno va en su propio repo privado; el motor solo guarda el base.
+/temas/*
+!/temas/base/
+!/temas/.htaccess
+!/temas/README.md

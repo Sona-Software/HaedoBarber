@@ -3,40 +3,14 @@
 declare(strict_types=1);
 
 /**
- * Datos públicos del negocio, centralizados.
- * Cada getter lee $_ENV / getenv() (.env) y, si no hay valor, usa el default de abajo.
- * Para ocultar un dato, definir la clave en .env con valor "-" no es necesario: dejarla vacía
- * hace caer al default; para quitarlo del todo, borrar el default aquí.
+ * Datos públicos del negocio. Salen del tema del cliente (temas/<cliente>/config.php); ver config/tema.php.
  */
-function sitio_defaults(): array
-{
-    return [
-        'NOMBRE_NEGOCIO' => 'Turnero',
-        'ETIQUETA_PROFESIONAL' => 'Barbero',
-        'ETIQUETA_PROFESIONALES' => 'Barberos',
-        'ETIQUETA_LOCAL' => 'Sede',
-        'ETIQUETA_LOCALES' => 'Sedes',
-        'ETIQUETA_SERVICIO' => 'Servicio',
-        'CONTACT_EMAIL' => '',
-        'CONTACT_PHONE' => '',
-        'CONTACT_ADDRESS' => '',
-        'HORARIO_TEXTO' => 'Lun a Sáb · 10:30 a 20:30',
-        'INSTAGRAM_HANDLE' => '',
-        'INSTAGRAM_URL' => '',
-        'TIKTOK_URL' => '',
-        'WHATSAPP_URL' => '',
-        'GOOGLE_MAPS_EMBED_URL' => '',
-    ];
-}
+require_once __DIR__ . '/tema.php';
 
 function sitio_config(string $clave): string
 {
-    $valor = $_ENV[$clave] ?? getenv($clave);
-    $valor = is_string($valor) ? trim($valor) : '';
-    if ($valor === '') {
-        $valor = sitio_defaults()[$clave] ?? '';
-    }
-    return $valor;
+    $v = config_valor($clave);
+    return is_scalar($v) ? trim((string) $v) : '';
 }
 
 /** URL externa permitida sólo si es http(s); si no, cadena vacía. */
@@ -52,11 +26,17 @@ function sitio_nombre(): string
     return sitio_config('NOMBRE_NEGOCIO');
 }
 
+/** Etiqueta en minúsculas, para usar dentro de una frase. */
+function sitio_etiqueta_min(string $clave): string
+{
+    return mb_strtolower(sitio_etiqueta($clave), 'UTF-8');
+}
+
 /** Etiquetas visibles configurables (texto plano; escapar con e()). Claves: profesional, profesionales, local, locales, servicio. */
 function sitio_etiqueta(string $clave): string
 {
     $k = 'ETIQUETA_' . strtoupper($clave);
-    return array_key_exists($k, sitio_defaults()) ? sitio_config($k) : '';
+    return sitio_config($k);
 }
 
 function sitio_email(): string
@@ -81,10 +61,15 @@ function sitio_direccion(): string
     return sitio_config('CONTACT_ADDRESS');
 }
 
-/** Horario de atención (texto público, sin días de cierre). */
+/** Horario de atención. Si no se escribió uno a mano, se arma con las franjas y días del local. */
 function sitio_horario(): string
 {
-    return sitio_config('HORARIO_TEXTO');
+    $texto = sitio_config('HORARIO_TEXTO');
+    if ($texto !== '') {
+        return $texto;
+    }
+    require_once __DIR__ . '/turnos_helper.php';
+    return turnos_horario_texto();
 }
 
 function sitio_direccion_url(): string

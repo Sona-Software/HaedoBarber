@@ -183,8 +183,8 @@ function badgeEstado($estado) {
 
   <title>Turnos | Panel Admin</title>
 
-  <link rel="icon" type="image/png" href="../assets/img/favicon.png?v=2">
-  <link rel="apple-touch-icon" href="../assets/img/apple-touch-icon.png?v=2">
+  <link rel="icon" type="image/png" href="<?= e(tema_asset('img/favicon.png', '../')) ?>">
+  <link rel="apple-touch-icon" href="<?= e(tema_asset('img/apple-touch-icon.png', '../')) ?>">
 
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
         rel="stylesheet">
@@ -197,6 +197,7 @@ function badgeEstado($estado) {
 
   <link rel="stylesheet"
         href="../assets/css/style.css">
+  <?= tema_extras_css('../') ?>
 </head>
 
 <body>
@@ -277,7 +278,7 @@ function badgeEstado($estado) {
 
         <div>
           <h3>Gestión de turnos</h3>
-          <p>Consultá reservas, clientes, sedes, barberos, servicios y estados.</p>
+          <p>Consultá reservas, clientes, <?= e(sitio_etiqueta_min('locales')) ?>, <?= e(sitio_etiqueta_min('profesionales')) ?>, servicios y estados.</p>
         </div>
 
         <div class="d-flex flex-wrap gap-2">
@@ -374,7 +375,7 @@ function badgeEstado($estado) {
           <input type="text"
                  name="buscar"
                  class="form-control"
-                 placeholder="Cliente, email, teléfono, barbero..."
+                 placeholder="Cliente, email, teléfono..."
                  value="<?php echo htmlspecialchars($buscar); ?>">
         </div>
 
@@ -400,7 +401,7 @@ function badgeEstado($estado) {
         </div>
 
         <div class="col-md-2">
-          <label class="form-label">Sede</label>
+          <label class="form-label"><?= e(sitio_etiqueta('local')) ?></label>
           <select name="sede_id"
                   class="form-control">
             <option value="">Todas</option>
@@ -416,7 +417,7 @@ function badgeEstado($estado) {
         </div>
 
         <div class="col-md-2">
-          <label class="form-label">Barbero</label>
+          <label class="form-label"><?= e(sitio_etiqueta('profesional')) ?></label>
           <select name="barbero_id"
                   class="form-control">
             <option value="">Todos</option>
@@ -468,8 +469,8 @@ function badgeEstado($estado) {
             <thead>
               <tr>
                 <th>Cliente</th>
-                <th>Sede</th>
-                <th>Barbero</th>
+                <th><?= e(sitio_etiqueta('local')) ?></th>
+                <th><?= e(sitio_etiqueta('profesional')) ?></th>
                 <th>Servicio</th>
                 <th>Fecha</th>
                 <th>Hora</th>
@@ -597,11 +598,11 @@ function badgeEstado($estado) {
 
                         <hr>
 
-                        <p><strong>Sede:</strong>
+                        <p><strong><?= e(sitio_etiqueta('local')) ?>:</strong>
                           <?php echo htmlspecialchars($turno["sede_nombre"]); ?>
                         </p>
 
-                        <p><strong>Barbero:</strong>
+                        <p><strong><?= e(sitio_etiqueta('profesional')) ?>:</strong>
                           <?php echo htmlspecialchars($turno["barbero_nombre"]); ?>
                         </p>
 
@@ -790,5 +791,6 @@ function badgeEstado($estado) {
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script src="../assets/js/panel.js"></script>
 
+<?= tema_extras_js('../') ?>
 </body>
 </html>

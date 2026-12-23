@@ -62,88 +62,20 @@ try {
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Panel Admin | <?= e(sitio_nombre()) ?></title>
 
-  <link rel="icon" type="image/png" href="../assets/img/favicon.png?v=2">
-  <link rel="apple-touch-icon" href="../assets/img/apple-touch-icon.png?v=2">
+  <link rel="icon" type="image/png" href="<?= e(tema_asset('img/favicon.png', '../')) ?>">
+  <link rel="apple-touch-icon" href="<?= e(tema_asset('img/apple-touch-icon.png', '../')) ?>">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Montserrat:wght@300;400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
   <link rel="stylesheet" href="../assets/css/style.css?v=3">
+  <?= tema_extras_css('../') ?>
 </head>
 
 <body>
 
   <main class="admin-layout">
 
-    <aside class="admin-sidebar">
-      <div>
-        <div class="admin-brand">
-          <img src="../assets/img/logo-turnero.svg?v=1" alt="<?= e(sitio_nombre()) ?>" class="brand-logo brand-logo-admin" width="800" height="298">
-        </div>
-
-    <nav class="admin-menu">
-
-        <a href="panel_admin.php" class="admin-menu-link active">
-          <i class="bi bi-speedometer2"></i>
-          Dashboard
-        </a>
-
-        <a href="turnos.php" class="admin-menu-link">
-          <i class="bi bi-calendar-check"></i>
-          Turnos
-        </a>
-
-        <a href="mensajes.php" class="admin-menu-link">
-          <i class="bi bi-envelope"></i>
-          Mensajes
-        </a>
-
-        <a href="servicios.php" class="admin-menu-link">
-          <i class="bi bi-scissors"></i>
-          Servicios
-        </a>
-        <a href="categorias.php" class="admin-menu-link">
-          <i class="bi bi-tags"></i>
-          Categorías
-        </a>
-
-        <a href="solicitudes.php" class="admin-menu-link">
-          <i class="bi bi-chat-dots"></i>
-          Solicitudes
-        </a>
-
-
-        <a href="barberos.php" class="admin-menu-link">
-          <i class="bi bi-person-badge"></i>
-          Barberos
-        </a>
-
-        <a href="sedes.php" class="admin-menu-link">
-          <i class="bi bi-geo-alt"></i>
-          Sedes
-        </a>
-
-        <a href="usuarios.php" class="admin-menu-link">
-          <i class="bi bi-people"></i>
-          Usuarios
-        </a>
-      </nav>
-  </div>
-
-      <form action="../../controllers/AuthController.php"
-      method="POST"><?= csrf_field() ?>
-
-        <input type="hidden"
-              name="action"
-              value="logout">
-
-        <button type="submit"
-                class="admin-logout">
-          <i class="bi bi-box-arrow-left"></i>
-          Cerrar sesión
-        </button>
-
-      </form>
-    </aside>
+  <?php $menuActivo = "panel"; require __DIR__ . "/../partials/admin_sidebar.php"; ?>
 
     <section class="admin-main">
 
@@ -169,7 +101,7 @@ try {
           <h2>Bienvenido, <?php echo htmlspecialchars($nombreAdmin); ?>.</h2>
           <p>
             Desde este panel vas a poder administrar turnos, mensajes,
-            servicios, barberos y usuarios del sistema.
+            servicios, <?= e(sitio_etiqueta_min('profesionales')) ?> y usuarios del sistema.
           </p>
 
           <a href="../index.php" class="btn btn-outline-gold btn-sm">
@@ -178,7 +110,7 @@ try {
         </div>
 
         <div class="admin-welcome-image admin-welcome-logo" aria-hidden="true">
-          <img src="../assets/img/logo-turnero.svg?v=1" alt="" class="brand-logo" width="800" height="298">
+          <img src="<?= e(tema_asset('img/logo.svg', '../')) ?>" alt="" class="brand-logo" width="800" height="298">
         </div>
       </section>
 
@@ -244,15 +176,15 @@ try {
             <i class="bi bi-scissors"></i>
             <div>
                 <strong>Servicios y precios</strong>
-                <span>Administrar cortes, barba, duración y valores.</span>
+                <span>Administrar servicios, duración y valores.</span>
             </div>
             </a>
 
             <a href="barberos.php" class="admin-feature-item">
             <i class="bi bi-person-badge"></i>
             <div>
-                <strong>Barberos</strong>
-                <span>Gestionar barberos, especialidades y sedes asignadas.</span>
+                <strong><?= e(sitio_etiqueta('profesionales')) ?></strong>
+                <span>Gestionar <?= e(sitio_etiqueta_min('profesionales')) ?>, especialidades y <?= e(sitio_etiqueta_min('locales')) ?> asignadas.</span>
             </div>
             </a>
 
@@ -264,5 +196,6 @@ try {
 
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
   <script src="../assets/js/panel.js"></script>
+<?= tema_extras_js('../') ?>
 </body>
 </html>

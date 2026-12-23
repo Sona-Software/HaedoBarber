@@ -137,8 +137,8 @@ function servicio_precio_texto(array $s): string
 
   <title>Servicios | Panel Admin</title>
 
-  <link rel="icon" type="image/png" href="../assets/img/favicon.png?v=2">
-  <link rel="apple-touch-icon" href="../assets/img/apple-touch-icon.png?v=2">
+  <link rel="icon" type="image/png" href="<?= e(tema_asset('img/favicon.png', '../')) ?>">
+  <link rel="apple-touch-icon" href="<?= e(tema_asset('img/apple-touch-icon.png', '../')) ?>">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
         rel="stylesheet">
 
@@ -150,81 +150,14 @@ function servicio_precio_texto(array $s): string
 
   <link rel="stylesheet"
         href="../assets/css/style.css">
+  <?= tema_extras_css('../') ?>
 </head>
 
 <body>
 
 <main class="admin-layout">
 
-  <aside class="admin-sidebar">
-    <div>
-
-      <div class="admin-brand">
-        <img src="../assets/img/logo-turnero.svg?v=1" alt="<?= e(sitio_nombre()) ?>" class="brand-logo brand-logo-admin" width="800" height="298">
-      </div>
-
-      <nav class="admin-menu">
-
-        <a href="panel_admin.php"
-           class="admin-menu-link">
-          <i class="bi bi-speedometer2"></i>
-          Dashboard
-        </a>
-
-        <a href="turnos.php"
-           class="admin-menu-link">
-          <i class="bi bi-calendar-check"></i>
-          Turnos
-        </a>
-
-        <a href="mensajes.php"
-           class="admin-menu-link">
-          <i class="bi bi-envelope"></i>
-          Mensajes
-        </a>
-
-        <a href="servicios.php"
-           class="admin-menu-link active">
-          <i class="bi bi-scissors"></i>
-          Servicios
-        </a>
-
-        <a href="categorias.php"
-           class="admin-menu-link">
-          <i class="bi bi-tags"></i>
-          Categorías
-        </a>
-        <a href="solicitudes.php" class="admin-menu-link">
-          <i class="bi bi-chat-dots"></i>
-          Solicitudes
-        </a>
-
-
-        <a href="barberos.php"
-           class="admin-menu-link">
-          <i class="bi bi-person-badge"></i>
-          Barberos
-        </a>
-
-        <a href="sedes.php" class="admin-menu-link">
-          <i class="bi bi-geo-alt"></i>
-          Sedes
-        </a>
-
-        <a href="usuarios.php"
-           class="admin-menu-link">
-          <i class="bi bi-people"></i>
-          Usuarios
-        </a>
-
-      </nav>
-    </div>
-
-    <form action="../../controllers/AuthController.php" method="POST" style="display:contents"><?= csrf_field() ?><input type="hidden" name="action" value="logout"><button type="submit" class="admin-logout">
-      <i class="bi bi-box-arrow-left"></i>
-      Cerrar sesión
-    </button></form>
-  </aside>
+  <?php $menuActivo = "servicios"; require __DIR__ . "/../partials/admin_sidebar.php"; ?>
 
   <section class="admin-main">
 
@@ -265,10 +198,10 @@ function servicio_precio_texto(array $s): string
       <div class="admin-section-header">
 
         <div>
-          <h3>Servicios de barbería</h3>
+          <h3>Servicios</h3>
 
           <p>
-            Gestioná cortes, barba y precios.
+            Gestioná servicios y precios.
           </p>
         </div>
 
@@ -771,5 +704,6 @@ function servicio_precio_texto(array $s): string
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script src="../assets/js/panel.js"></script>
 
+<?= tema_extras_js('../') ?>
 </body>
 </html>

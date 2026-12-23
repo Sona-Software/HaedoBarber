@@ -729,7 +729,7 @@ function mapa_embed_html($valor): string
     }
     return '<iframe src="' . e($url) . '" width="600" height="450" style="border:0" loading="lazy" '
         . 'allowfullscreen referrerpolicy="no-referrer-when-downgrade" '
-        . 'sandbox="allow-scripts allow-same-origin allow-popups" title="Mapa de la sede"></iframe>';
+        . 'sandbox="allow-scripts allow-same-origin allow-popups" title="Mapa"></iframe>';
 }
 
 /* ------------------------------------------------------------------ */

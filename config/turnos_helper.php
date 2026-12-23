@@ -2,11 +2,8 @@
 /**
  * Lógica compartida de turnos (horarios, disponibilidad, límites anti-abuso).
  *
- * TODO lo configurable está en este archivo (valores por defecto) y se puede
- * sobrescribir desde .env con la misma clave (ej: TURNOS_MAX_SEMANA=4, TURNOS_CANASTA_POLITICA=rechazar).
- *
- * Para cambiar los horarios de trabajo editá TURNOS_BLOQUES, TURNOS_DIAS_CERRADOS
- * y TURNOS_SLOT_MIN más abajo. Los textos visibles salen de turnos_horario_texto().
+ * Los horarios y reglas salen de la configuración del tema (temas/<cliente>/config.php; ver config/tema.php);
+ * los valores de abajo son los de respaldo. Los textos visibles salen de turnos_horario_texto().
  */
 
 require_once __DIR__ . '/env.php';
@@ -14,8 +11,8 @@ require_once __DIR__ . '/site.php';
 
 function turnos_cfg_int(string $clave, int $defecto): int
 {
-    $v = $_ENV[$clave] ?? getenv($clave);
-    if ($v === false || $v === null || $v === '' || !is_numeric($v)) {
+    $v = config_valor($clave);
+    if (!is_numeric($v) || (int) $v < 0) {
         return $defecto;
     }
     return (int) $v;
@@ -24,7 +21,7 @@ function turnos_cfg_int(string $clave, int $defecto): int
 /** Valor de texto de .env restringido a una lista de opciones permitidas. */
 function turnos_cfg_str(string $clave, string $defecto, array $permitidos): string
 {
-    $v = $_ENV[$clave] ?? getenv($clave);
+    $v = config_valor($clave);
     $v = is_string($v) ? strtolower(trim($v)) : '';
     return in_array($v, $permitidos, true) ? $v : $defecto;
 }
@@ -39,12 +36,11 @@ function turnos_def(string $nombre, $valor): void
 /* ----------------------------- Horarios de trabajo ----------------------------- */
 turnos_def('TURNOS_TZ', 'America/Argentina/Buenos_Aires');
 // Bloques de atención [inicio, fin] en formato HH:MM (el turno debe terminar antes o justo al fin).
-// Atención de corrido: lunes a sábado de 10:30 a 20:30.
-turnos_def('TURNOS_BLOQUES', [['10:30', '20:30']]);
-// Días cerrados (ISO: 1 = lunes ... 7 = domingo). Solo domingo.
-turnos_def('TURNOS_DIAS_CERRADOS', [7]);
+turnos_def('TURNOS_BLOQUES', config_bloques(config_valor('TURNOS_BLOQUES')));
+// Días cerrados (ISO: 1 = lunes ... 7 = domingo).
+turnos_def('TURNOS_DIAS_CERRADOS', config_dias_cerrados(config_valor('TURNOS_DIAS_CERRADOS')));
 // Grilla de horarios: los turnos solo pueden empezar cada N minutos desde el inicio de cada bloque.
-turnos_def('TURNOS_SLOT_MIN', turnos_cfg_int('TURNOS_SLOT_MIN', 30));
+turnos_def('TURNOS_SLOT_MIN', max(5, turnos_cfg_int('TURNOS_SLOT_MIN', 30)));
 
 /* ----------------------------- Anticipación ----------------------------- */
 turnos_def('TURNOS_ANTICIPACION_MIN_MIN', turnos_cfg_int('TURNOS_ANTICIPACION_MIN_MIN', 60)); // minutos
@@ -70,7 +66,8 @@ turnos_def('TURNOS_OBS_MAX', turnos_cfg_int('TURNOS_OBS_MAX', 255));            
 turnos_def('TURNOS_IP_MAX_HORA', turnos_cfg_int('TURNOS_IP_MAX_HORA', 12));             // intentos de reserva por IP por hora
 turnos_def('TURNOS_USUARIO_MAX_HORA', turnos_cfg_int('TURNOS_USUARIO_MAX_HORA', 8));    // intentos de reserva por cuenta por hora
 // Solo poner TURNOS_CONFIAR_PROXY=1 en .env si el sitio está detrás de un proxy/CDN propio de confianza.
-turnos_def('TURNOS_CONFIAR_PROXY', turnos_cfg_int('TURNOS_CONFIAR_PROXY', 0) === 1);
+// Es un ajuste del servidor (no del cliente): se lee siempre de .env.
+turnos_def('TURNOS_CONFIAR_PROXY', (string) ($_ENV['TURNOS_CONFIAR_PROXY'] ?? getenv('TURNOS_CONFIAR_PROXY')) === '1');
 
 /* ----------------------------- Ausencias (no-show) ----------------------------- */
 turnos_def('TURNOS_NOSHOW_MAX', turnos_cfg_int('TURNOS_NOSHOW_MAX', 2));                // ausentes que bloquean
@@ -295,20 +292,20 @@ function turnos_mensajes_error(): array
         'campos_vacios' => 'Completá todos los datos para reservar tu turno.',
         'datos_invalidos' => 'Los datos del turno no son válidos. Probá elegir de nuevo ' . strtolower(sitio_etiqueta('local')) . ', ' . strtolower(sitio_etiqueta('profesional')) . ', ' . strtolower(sitio_etiqueta('servicio')) . ' y horario.',
         'fecha_pasada' => 'No podés reservar un horario que ya pasó.',
-        'dia_cerrado' => 'La barbería permanece cerrada los ' . turnos_cerrado_texto() . '. Atendemos ' . turnos_horario_texto() . '.',
+        'dia_cerrado' => 'Ese día no hay atención. Horario del local: ' . turnos_horario_texto() . '.',
         'horario_invalido' => 'Ese horario está fuera del horario de atención (' . turnos_horario_texto() . '). Elegí uno de la lista.',
         'horario_ocupado' => 'Ese horario ya fue reservado. Elegí otro disponible.',
         'anticipacion_minima' => 'Los turnos se reservan con al menos ' . TURNOS_ANTICIPACION_MIN_MIN . ' minutos de anticipación.',
         'anticipacion_maxima' => 'Solo podés reservar con hasta ' . TURNOS_ANTICIPACION_MAX_DIAS . ' días de anticipación.',
         'usuario_turno_superpuesto' => 'Ya tenés un turno activo que se superpone con ese horario.',
         'usuario_turno_mismo_dia' => 'Ya tenés un turno reservado para ese día. Podés reservar un solo turno por día.',
-        'limite_semanal' => 'Alcanzaste el máximo de ' . TURNOS_MAX_SEMANA . ' turnos por semana. Contactá a la barbería o probá la semana próxima.',
-        'limite_canasta' => 'Ya tenés ' . TURNOS_MAX_CANASTA . ' reservas esperando confirmación de la barbería. Cuando las revisemos vas a poder reservar más.',
-        'usuario_bloqueado_ausencias' => 'Por ausencias a turnos anteriores tu cuenta no puede reservar por el momento. Contactá a la barbería si fue un error.',
+        'limite_semanal' => 'Alcanzaste el máximo de ' . TURNOS_MAX_SEMANA . ' turnos por semana. Escribinos o probá la semana próxima.',
+        'limite_canasta' => 'Ya tenés ' . TURNOS_MAX_CANASTA . ' reservas esperando nuestra confirmación. Cuando las revisemos vas a poder reservar más.',
+        'usuario_bloqueado_ausencias' => 'Por ausencias a turnos anteriores tu cuenta no puede reservar por el momento. Escribinos si fue un error.',
         'demasiados_intentos' => 'Hiciste demasiados intentos en poco tiempo. Esperá un rato y volvé a probar.',
         'observaciones_largas' => 'Las observaciones son demasiado largas (máximo ' . TURNOS_OBS_MAX . ' caracteres).',
-        'cancelacion_tardia' => 'Solo podés cancelar con al menos ' . $horasCancel . ' horas de anticipación. Contactá a la barbería.',
-        'limite_cancelaciones' => 'Cancelaste muchos turnos en pocos días. Para cancelar este contactá a la barbería.',
+        'cancelacion_tardia' => 'Solo podés cancelar con al menos ' . $horasCancel . ' horas de anticipación. Escribinos.',
+        'limite_cancelaciones' => 'Cancelaste muchos turnos en pocos días. Para cancelar este escribinos.',
         'turno_inexistente' => 'No encontramos ese turno.',
         'turno_no_cancelable' => 'Ese turno ya no se puede cancelar.',
         'servicio_no_disponible' => 'Ese servicio no está disponible para reservar.',

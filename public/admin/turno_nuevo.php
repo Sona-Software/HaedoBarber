@@ -81,7 +81,7 @@ $menuActivo = 'nuevo';
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Nuevo turno | <?= e(sitio_nombre()) ?></title>
-  <link rel="icon" type="image/png" href="../assets/img/favicon.png?v=2">
+  <link rel="icon" type="image/png" href="<?= e(tema_asset('img/favicon.png', '../')) ?>">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Montserrat:wght@300;400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
@@ -90,6 +90,7 @@ $menuActivo = 'nuevo';
     .tn-horas{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px}
     .tn-horas label{display:flex;align-items:center;justify-content:center;min-height:44px}
   </style>
+  <?= tema_extras_css('../') ?>
 </head>
 <body>
 <main class="admin-layout">
@@ -206,5 +207,6 @@ $menuActivo = 'nuevo';
 </main>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script src="../assets/js/panel.js"></script>
+<?= tema_extras_js('../') ?>
 </body>
 </html>

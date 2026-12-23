@@ -114,8 +114,8 @@ function badgeEstadoUsuario($estado) {
 
     <title>Mi cuenta | <?= e(sitio_nombre()) ?></title>
 
-    <link rel="icon" type="image/png" href="../assets/img/favicon.png?v=2">
-  <link rel="apple-touch-icon" href="../assets/img/apple-touch-icon.png?v=2">
+    <link rel="icon" type="image/png" href="<?= e(tema_asset('img/favicon.png', '../')) ?>">
+  <link rel="apple-touch-icon" href="<?= e(tema_asset('img/apple-touch-icon.png', '../')) ?>">
 
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
           rel="stylesheet">
@@ -128,6 +128,7 @@ function badgeEstadoUsuario($estado) {
 
     <link rel="stylesheet"
           href="../assets/css/style.css">
+  <?= tema_extras_css('../') ?>
 </head>
 
 <body>
@@ -138,7 +139,7 @@ function badgeEstadoUsuario($estado) {
         <div>
 
             <div class="admin-brand">
-                <img src="../assets/img/logo-turnero.svg?v=1" alt="<?= e(sitio_nombre()) ?>" class="brand-logo brand-logo-admin" width="800" height="298">
+                <img src="<?= e(tema_asset('img/logo.svg', '../')) ?>" alt="<?= e(sitio_nombre()) ?>" class="brand-logo brand-logo-admin" width="800" height="298">
             </div>
 
             <nav class="admin-menu">
@@ -209,7 +210,7 @@ function badgeEstadoUsuario($estado) {
             <div class="alert mb-4"
                 style="background:#0d2418;border:1px solid #2a6644;color:#7ecba1;border-radius:2px">
                 <i class="bi bi-check2-circle me-2"></i>
-                Tu turno quedó confirmado. Cualquier consulta contactá a la barbería.
+                Tu turno quedó confirmado. Cualquier consulta escribinos.
             </div>
         <?php endif; ?>
 
@@ -217,7 +218,7 @@ function badgeEstadoUsuario($estado) {
             <div class="alert mb-4"
                 style="background:#2a1f0d;border:1px solid #8b6a1a;color:#f0ede8;border-radius:2px">
                 <i class="bi bi-hourglass-split me-2"></i>
-                Tu turno quedó pendiente de confirmación: ya reservamos el horario y te avisaremos por WhatsApp cuando la barbería lo confirme.
+                Tu turno quedó pendiente de confirmación: ya reservamos el horario y te avisaremos por WhatsApp cuando lo confirmemos.
                 (Cada cuenta tiene <?php echo (int) TURNOS_MAX_SEMANA; ?> turnos confirmados automáticamente por semana; los siguientes se revisan manualmente.)
             </div>
         <?php endif; ?>
@@ -280,7 +281,7 @@ function badgeEstadoUsuario($estado) {
 
                 <div>
                     <h3>Reservá tu próximo turno</h3>
-                    <p>Elegí sede, barbero, servicio, fecha y horario disponible.</p>
+                    <p>Elegí servicio, <?= e(sitio_etiqueta_min('profesional')) ?>, fecha y horario disponible.</p>
                 </div>
 
                 <a href="reservar_turno.php"
@@ -328,8 +329,8 @@ function badgeEstadoUsuario($estado) {
                             <tr>
                                 <th>Fecha</th>
                                 <th>Hora</th>
-                                <th>Sede</th>
-                                <th>Barbero</th>
+                                <th><?= e(sitio_etiqueta('local')) ?></th>
+                                <th><?= e(sitio_etiqueta('profesional')) ?></th>
                                 <th>Servicio</th>
                                 <th>Estado</th>
                                 <th>Acción</th>
@@ -384,7 +385,7 @@ function badgeEstadoUsuario($estado) {
                                                 Cancelar
                                             </button>
                                         <?php else: ?>
-                                            <small>No se puede cancelar online con menos de <?php echo (int) TURNOS_CANCEL_MIN_HORAS; ?> h. Contactá a la barbería.</small>
+                                            <small>No se puede cancelar online con menos de <?php echo (int) TURNOS_CANCEL_MIN_HORAS; ?> h. Escribinos.</small>
                                         <?php endif; ?>
                                     </td>
                                 </tr>
@@ -495,8 +496,8 @@ function badgeEstadoUsuario($estado) {
                             <tr>
                                 <th>Fecha</th>
                                 <th>Hora</th>
-                                <th>Sede</th>
-                                <th>Barbero</th>
+                                <th><?= e(sitio_etiqueta('local')) ?></th>
+                                <th><?= e(sitio_etiqueta('profesional')) ?></th>
                                 <th>Servicio</th>
                                 <th>Estado</th>
                             </tr>
@@ -557,5 +558,6 @@ function badgeEstadoUsuario($estado) {
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script src="../assets/js/panel.js"></script>
 
+<?= tema_extras_js('../') ?>
 </body>
 </html>

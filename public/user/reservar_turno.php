@@ -194,8 +194,8 @@ $selBase = [
 
     <title>Reservar turno | <?= e(sitio_nombre()) ?></title>
 
-    <link rel="icon" type="image/png" href="../assets/img/favicon.png?v=2">
-  <link rel="apple-touch-icon" href="../assets/img/apple-touch-icon.png?v=2">
+    <link rel="icon" type="image/png" href="<?= e(tema_asset('img/favicon.png', '../')) ?>">
+  <link rel="apple-touch-icon" href="<?= e(tema_asset('img/apple-touch-icon.png', '../')) ?>">
 
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
           rel="stylesheet">
@@ -208,6 +208,7 @@ $selBase = [
 
     <link rel="stylesheet"
           href="../assets/css/style.css">
+  <?= tema_extras_css('../') ?>
 </head>
 
 <body>
@@ -217,7 +218,7 @@ $selBase = [
     <aside class="admin-sidebar">
         <div>
             <div class="admin-brand">
-                <img src="../assets/img/logo-turnero.svg?v=1" alt="<?= e(sitio_nombre()) ?>" class="brand-logo brand-logo-admin" width="800" height="298">
+                <img src="<?= e(tema_asset('img/logo.svg', '../')) ?>" alt="<?= e(sitio_nombre()) ?>" class="brand-logo brand-logo-admin" width="800" height="298">
             </div>
 
             <nav class="admin-menu">
@@ -523,5 +524,6 @@ $selBase = [
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script src="../assets/js/panel.js"></script>
 
+<?= tema_extras_js('../') ?>
 </body>
 </html>

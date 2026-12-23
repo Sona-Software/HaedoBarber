@@ -55,7 +55,7 @@ class EmailService {
         }
     }
 
-    /** Reserva que quedó en la canasta de confirmación manual (pendiente hasta que la barbería la revise). */
+    /** Reserva que quedó en la canasta de confirmación manual (pendiente hasta que el local la revise). */
     public static function enviarPendiente($emailDestino, $nombreUsuario, $fecha, $hora, $sede, $servicio) {
         return self::enviarEstadoTurno($emailDestino, $nombreUsuario, $fecha, $hora, $sede, $servicio, 'pendiente');
     }

@@ -27,7 +27,7 @@ if (isset($conn)) {
   <aside class="admin-sidebar">
     <div>
       <div class="admin-brand">
-        <img src="../assets/img/logo-turnero.svg?v=1" alt="<?= e(sitio_nombre()) ?>" class="brand-logo brand-logo-admin" width="800" height="298">
+        <img src="<?= e(tema_asset('img/logo.svg', '../')) ?>" alt="<?= e(sitio_nombre()) ?>" class="brand-logo brand-logo-admin" width="800" height="298">
       </div>
       <nav class="admin-menu">
         <?php foreach ($menuItems as $clave => [$href, $icono, $texto, $soloAdmin]): ?>

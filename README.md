@@ -56,7 +56,7 @@ El motor sirve a locales con varios rubros y profesionales (peluquería, barber�
 - **Horarios por profesional**: sin franjas propias usa el horario del local; con franjas propias, los días sin franja no trabaja. Los **francos** bloquean fechas; si ya había turnos esos días, se avisa pero no se cancelan solos.
 - **Reserva**: categoría, servicio, sede (si hay más de una), profesional o "Cualquiera disponible", día y hora. Las reglas anti-abuso se mantienen.
 - **Solicitudes** (`Admin > Solicitudes`): los servicios en modo `solicitud` (tatuajes, piercing) no reservan horario: el cliente deja nombre, WhatsApp y su idea en `public/solicitud.php` y el local lo contacta.
-- **Etiquetas**: `ETIQUETA_PROFESIONAL`, `ETIQUETA_PROFESIONALES`, `ETIQUETA_LOCAL`, `ETIQUETA_LOCALES` y `ETIQUETA_SERVICIO` en `.env` cambian "Barbero", "Sede", etc.
+- **Etiquetas**: `ETIQUETA_PROFESIONAL`, `ETIQUETA_PROFESIONALES`, `ETIQUETA_LOCAL`, `ETIQUETA_LOCALES` y `ETIQUETA_SERVICIO` en la configuración del tema cambian "Profesional", "Sede", etc.
 - **Base existente**: aplicar la migración, que es idempotente (hacé un respaldo antes):
 
 ```powershell
@@ -82,6 +82,12 @@ C:\xampp\php\php.exe tests\run.php
 ```powershell
 Get-Content database\migrations_007_recepcion.sql | C:\xampp\mysql\bin\mysql.exe -u root TU_BASE
 ```
+
+## Motor y temas (etapa 3)
+
+El motor es igual para todos los clientes; lo propio de cada uno (nombre, contacto, horarios, reglas, logo, colores y, si hace falta, páginas enteras) va en `temas/<cliente>/`. Se elige con `TEMA=<cliente>` en `.env`. Cómo armar una demo: [temas/README.md](temas/README.md).
+
+Los datos del negocio que antes iban en `.env` se siguen leyendo mientras no haya un tema de cliente activo, así que una instalación anterior no se rompe.
 
 ## Mantenimiento de seguridad
 

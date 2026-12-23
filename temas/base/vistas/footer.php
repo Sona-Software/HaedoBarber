@@ -1,7 +1,7 @@
 <?php
 /**
  * Footer público reutilizable. Requiere config/site.php (getters sitio_*) y session_check.php.
- * Se incluye con: require __DIR__ . '/partials/footer.php';
+ * Se incluye con: require tema_vista('footer');
  */
 $hbLogueado = isset($_SESSION['usuario_id']);
 $hbEsAdmin = $hbLogueado && ($_SESSION['usuario_rol'] ?? '') === 'admin';
@@ -21,7 +21,7 @@ $hbRedes = [
 
       <div class="hb-footer-brand">
         <a href="index.php" class="hb-footer-logo" aria-label="<?= e(sitio_nombre()) ?>, inicio">
-          <img src="assets/img/logo-turnero.svg?v=1" alt="<?= e(sitio_nombre()) ?>" width="800" height="298">
+          <img src="<?= e(tema_asset('img/logo.svg')) ?>" alt="<?= e(sitio_nombre()) ?>" width="800" height="298">
         </a>
         <ul class="hb-footer-social" aria-label="Redes sociales">
           <?php foreach ($hbRedes as [$nombre, $icono, $href]): if ($href === '') { continue; } ?>

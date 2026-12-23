@@ -59,7 +59,7 @@ try {
 
 function obtenerRutaFotoSede($foto) {
     if (empty($foto)) {
-        return "../assets/img/apple-touch-icon.png";
+        return tema_asset('img/apple-touch-icon.png', '../');
     }
 
     if (str_starts_with($foto, "img/")) return "../assets/" . substr($foto, 4);
@@ -77,8 +77,8 @@ function obtenerRutaFotoSede($foto) {
 
   <title>Sedes | Panel Admin</title>
 
-  <link rel="icon" type="image/png" href="../assets/img/favicon.png?v=2">
-  <link rel="apple-touch-icon" href="../assets/img/apple-touch-icon.png?v=2">
+  <link rel="icon" type="image/png" href="<?= e(tema_asset('img/favicon.png', '../')) ?>">
+  <link rel="apple-touch-icon" href="<?= e(tema_asset('img/apple-touch-icon.png', '../')) ?>">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
         rel="stylesheet">
 
@@ -90,84 +90,14 @@ function obtenerRutaFotoSede($foto) {
 
   <link rel="stylesheet"
         href="../assets/css/style.css?v=8">
+  <?= tema_extras_css('../') ?>
 </head>
 
 <body>
 
 <main class="admin-layout">
 
-  <aside class="admin-sidebar">
-    <div>
-
-      <div class="admin-brand">
-        <img src="../assets/img/logo-turnero.svg?v=1" alt="<?= e(sitio_nombre()) ?>" class="brand-logo brand-logo-admin" width="800" height="298">
-      </div>
-
-      <nav class="admin-menu">
-
-        <a href="panel_admin.php" class="admin-menu-link">
-          <i class="bi bi-speedometer2"></i>
-          Dashboard
-        </a>
-
-        <a href="turnos.php" class="admin-menu-link">
-          <i class="bi bi-calendar-check"></i>
-          Turnos
-        </a>
-
-        <a href="mensajes.php" class="admin-menu-link">
-          <i class="bi bi-envelope"></i>
-          Mensajes
-        </a>
-
-        <a href="servicios.php" class="admin-menu-link">
-          <i class="bi bi-scissors"></i>
-          Servicios
-        </a>
-        <a href="categorias.php" class="admin-menu-link">
-          <i class="bi bi-tags"></i>
-          Categorías
-        </a>
-
-        <a href="solicitudes.php" class="admin-menu-link">
-          <i class="bi bi-chat-dots"></i>
-          Solicitudes
-        </a>
-
-
-        <a href="barberos.php" class="admin-menu-link">
-          <i class="bi bi-person-badge"></i>
-          Barberos
-        </a>
-
-        <a href="sedes.php" class="admin-menu-link active">
-          <i class="bi bi-geo-alt"></i>
-          Sedes
-        </a>
-
-        <a href="usuarios.php" class="admin-menu-link">
-          <i class="bi bi-people"></i>
-          Usuarios
-        </a>
-
-      </nav>
-    </div>
-
-    <form action="../../controllers/AuthController.php"
-          method="POST"><?= csrf_field() ?>
-
-      <input type="hidden"
-             name="action"
-             value="logout">
-
-      <button type="submit"
-              class="admin-logout">
-        <i class="bi bi-box-arrow-left"></i>
-        Cerrar sesión
-      </button>
-
-    </form>
-  </aside>
+  <?php $menuActivo = "sedes"; require __DIR__ . "/../partials/admin_sidebar.php"; ?>
 
   <section class="admin-main">
 
@@ -202,7 +132,7 @@ function obtenerRutaFotoSede($foto) {
 
       <div class="admin-section-header">
         <div>
-          <h3>Sedes de la barbería</h3>
+          <h3><?= e(sitio_etiqueta('locales')) ?></h3>
           <p>Gestioná sucursales, direcciones, foto principal y galería.</p>
         </div>
 
@@ -211,7 +141,7 @@ function obtenerRutaFotoSede($foto) {
                 style="margin-top: 12px;"
                 data-bs-toggle="modal"
                 data-bs-target="#crearSedeModal">
-          Nueva sede
+          Agregar <?= e(sitio_etiqueta_min('local')) ?>
         </button>
       </div>
 
@@ -243,7 +173,7 @@ function obtenerRutaFotoSede($foto) {
         <div class="admin-empty-state">
           <i class="bi bi-geo-alt"></i>
           <p>No hay sedes activas cargadas.</p>
-          <small>Usá el botón «Nueva sede» para agregar la primera.</small>
+          <small>Usá el botón «Agregar <?= e(sitio_etiqueta_min('local')) ?>» para sumar la primera.</small>
         </div>
 
       <?php else: ?>
@@ -279,7 +209,7 @@ function obtenerRutaFotoSede($foto) {
                 <div class="admin-barber-gallery">
 
                   <div class="admin-barber-gallery-header">
-                    <span>Galería de la sede</span>
+                    <span>Galería de fotos</span>
                   </div>
 
                   <?php if (!empty($galeria)): ?>
@@ -564,7 +494,7 @@ function obtenerRutaFotoSede($foto) {
 
                 <thead>
                   <tr>
-                    <th>Sede</th>
+                    <th><?= e(sitio_etiqueta('local')) ?></th>
                     <th>Dirección</th>
                     <th>Estado</th>
                     <th>Acciones</th>
@@ -646,7 +576,7 @@ function obtenerRutaFotoSede($foto) {
 
         <div class="modal-header">
           <h5 class="modal-title">
-            Nueva sede
+            Agregar <?= e(sitio_etiqueta_min('local')) ?>
           </h5>
 
           <button type="button"
@@ -707,5 +637,6 @@ function obtenerRutaFotoSede($foto) {
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script src="../assets/js/panel.js"></script>
 
+<?= tema_extras_js('../') ?>
 </body>
 </html>
