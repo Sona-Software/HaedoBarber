@@ -346,6 +346,7 @@ function badgeEstado($estado) {
       <?php
         $mensajesError = [
           "datos_invalidos" => "No se pudo actualizar el turno: datos inválidos.",
+          "sena_invalida" => "No se guardó la seña: revisá el monto (por ejemplo 15000 o 15.000).",
           "accion_invalida" => "No se pudo actualizar el turno: acción inválida.",
           "db_error" => "No se pudo actualizar el turno por un error de base de datos.",
           "turno_inexistente" => "El turno ya no existe.",

@@ -52,7 +52,7 @@ if ($accion === "sena") {
         error_log("Turnero: error guardando seña: " . $e->getMessage());
         $ok = false;
     }
-    header("Location: ../public/admin/turnos.php?" . ($ok ? "success=sena_guardada" : "error=datos_invalidos"));
+    header("Location: ../public/admin/turnos.php?" . ($ok ? "success=sena_guardada" : "error=sena_invalida"));
     exit;
 }
 

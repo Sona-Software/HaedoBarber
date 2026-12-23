@@ -19,8 +19,9 @@ $nuevas = 0;
 $errorDB = false;
 
 try {
-    $sql = "SELECT s.id, s.nombre, s.telefono, s.mensaje, s.preferencia, s.estado, s.creado_en, sv.nombre AS servicio
+    $sql = "SELECT s.id, s.nombre, s.telefono, s.mensaje, s.preferencia, s.estado, s.creado_en, sv.nombre AS servicio, t.estado AS turno_estado
             FROM solicitudes s
+            LEFT JOIN turnos t ON t.id = s.turno_id
             LEFT JOIN servicios sv ON sv.id = s.servicio_id"
          . ($filtro !== "" ? " WHERE s.estado = :estado" : "")
          . " ORDER BY s.creado_en DESC, s.id DESC LIMIT 500";
@@ -165,7 +166,7 @@ function solicitudAdminError(string $c): string {
                         <i class="bi bi-whatsapp"></i> Abrir WhatsApp
                       </a>
                     <?php endif; ?>
-                    <?php if ($sol["estado"] === "nueva" || $sol["estado"] === "contactada"): ?>
+                    <?php if ($sol["estado"] === "nueva" || $sol["estado"] === "contactada" || ($sol["estado"] === "agendada" && $sol["turno_estado"] === "cancelado")): ?>
                       <a class="btn btn-gold btn-sm" href="turno_nuevo.php?solicitud_id=<?= (int) $sol["id"] ?>">
                         <i class="bi bi-calendar-plus"></i> Agendar turno
                       </a>

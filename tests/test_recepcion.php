@@ -57,4 +57,13 @@ test_assert_eq('solicitud_ya_agendada', $crear(['servicio_id' => 2, 'fecha' => '
 $pdo->exec("UPDATE turnos SET estado='cancelado' WHERE id = " . (int) ($r['turno_id'] ?? 0));
 test_assert($crear(['servicio_id' => 2, 'fecha' => '2027-01-06', 'hora' => '10:30', 'solicitud_id' => 1])['ok'] ?? false, 'reagendar tras cancelar');
 
+// montos escritos a la argentina
+foreach (['15.000' => '15000.00', '$15.000' => '15000.00', '1.500,50' => '1500.50', '$ 2000' => '2000.00'] as $escrito => $guardado) {
+    test_assert_eq(true, turnos_guardar_sena($pdo, $id, 'recibida', (string) $escrito), "acepta monto $escrito");
+    test_assert_eq($guardado, $pdo->query("SELECT sena_monto FROM turnos WHERE id = $id")->fetchColumn(), "guarda $escrito");
+}
+// sede desactivada
+$pdo->exec("UPDATE sedes SET activo = 0");
+test_assert_eq('datos_invalidos', $crear(['hora' => '16:00'])['error'] ?? null, 'no carga turnos en una sede inactiva');
+
 exit($GLOBALS['__t_fallas'] === 0 ? 0 : 1);

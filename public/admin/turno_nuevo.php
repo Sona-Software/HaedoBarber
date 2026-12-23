@@ -14,7 +14,8 @@ $fecha = turnos_fecha_valida($get('fecha')) ? $get('fecha') : '';
 $error = $get('error');
 
 // Lo escrito antes de un error; si no, lo que trae la solicitud.
-$previo = ($error !== '' && is_array($_SESSION['turno_manual'] ?? null)) ? $_SESSION['turno_manual'] : [];
+$corregir = $error !== '' || $get('corregir') === '1';
+$previo = ($corregir && is_array($_SESSION['turno_manual'] ?? null)) ? $_SESSION['turno_manual'] : [];
 $solicitud = null;
 $servicios = $profesionales = $slots = [];
 $servicio = null;
@@ -117,6 +118,7 @@ $menuActivo = 'nuevo';
       <?php endif; ?>
 
       <form method="GET" class="row g-3 mb-4">
+        <?php if ($previo !== []): ?><input type="hidden" name="corregir" value="1"><?php endif; ?>
         <?php if ($solicitudId !== null): ?><input type="hidden" name="solicitud_id" value="<?= (int) $solicitudId ?>"><?php endif; ?>
         <div class="col-md-5">
           <label class="form-label" for="sv"><?= e(sitio_etiqueta('servicio')) ?></label>

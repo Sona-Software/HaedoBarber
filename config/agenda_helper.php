@@ -521,7 +521,11 @@ function agenda_sena_normalizar(string $estado, ?string $monto): ?array
     if (!in_array($estado, SENA_ESTADOS, true)) {
         return null;
     }
-    $monto = str_replace(',', '.', trim((string) $monto));
+    $monto = str_replace(['$', ' '], '', trim((string) $monto));
+    if (preg_match('/^\d{1,3}(\.\d{3})+(,\d{1,2})?$/', $monto) === 1) {
+        $monto = str_replace('.', '', $monto); // 15.000 = quince mil
+    }
+    $monto = str_replace(',', '.', $monto);
     if ($estado === 'no_aplica' || $monto === '') {
         return [$estado, null];
     }
@@ -585,7 +589,9 @@ function turnos_crear_manual(PDO $conn, array $datos, int $ahora): array
         if ($servicio === null) {
             return $err('servicio_no_disponible');
         }
-        $st = $conn->prepare("SELECT sede_id FROM barberos WHERE id = :b AND activo = 1");
+        $st = $conn->prepare("SELECT b.sede_id FROM barberos b
+                              INNER JOIN sedes s ON s.id = b.sede_id AND s.activo = 1
+                              WHERE b.id = :b AND b.activo = 1");
         $st->execute([':b' => $barberoId]);
         $sedeId = (int) $st->fetchColumn();
         if ($sedeId === 0) {

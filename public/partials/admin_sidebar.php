@@ -13,6 +13,16 @@ $menuItems = [
     'sedes'       => ['sedes.php', 'bi-geo-alt', sitio_etiqueta('locales'), true],
     'usuarios'    => ['usuarios.php', 'bi-people', 'Usuarios', true],
 ];
+
+// Aviso de solicitudes sin contactar (sin mails: se ve acá).
+$menuNuevas = 0;
+if (isset($conn)) {
+    try {
+        $menuNuevas = (int) $conn->query("SELECT COUNT(*) FROM solicitudes WHERE estado = 'nueva'")->fetchColumn();
+    } catch (PDOException $e) {
+        error_log('menu: ' . $e->getMessage());
+    }
+}
 ?>
   <aside class="admin-sidebar">
     <div>
@@ -23,7 +33,7 @@ $menuItems = [
         <?php foreach ($menuItems as $clave => [$href, $icono, $texto, $soloAdmin]): ?>
           <?php if ($soloAdmin && !es_admin()) { continue; } ?>
           <a href="<?= e($href) ?>" class="admin-menu-link<?= ($menuActivo ?? '') === $clave ? ' active' : '' ?>">
-            <i class="bi <?= e($icono) ?>"></i> <?= e($texto) ?>
+            <i class="bi <?= e($icono) ?>"></i> <?= e($texto) ?><?php if ($clave === 'solicitudes' && $menuNuevas > 0): ?> <span class="admin-badge-active"><?= $menuNuevas ?></span><?php endif; ?>
           </a>
         <?php endforeach; ?>
       </nav>
